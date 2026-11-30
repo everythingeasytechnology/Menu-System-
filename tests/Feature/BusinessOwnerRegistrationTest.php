@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BusinessType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -14,8 +15,30 @@ class BusinessOwnerRegistrationTest extends TestCase
 
     public function test_registration_page_loads_and_is_linked_from_login(): void
     {
-        $this->get('/register')->assertOk()->assertSee('Create admin account')->assertSee('Step');
+        BusinessType::create([
+            'name' => 'Food Truck',
+            'slug' => 'food-truck',
+            'icon' => '🚚',
+            'sort_order' => 5,
+        ]);
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Create admin account')
+            ->assertSee('Step')
+            ->assertSee('Food Truck')
+            ->assertSee('food-truck');
         $this->get('/login')->assertOk()->assertSee('Create admin account');
+    }
+
+    public function test_inactive_business_type_is_not_shown_or_accepted(): void
+    {
+        BusinessType::where('slug', 'bakery')->update(['is_active' => false]);
+
+        $this->get('/register')->assertOk()->assertDontSee('Bakery');
+
+        $this->post('/register', ['business_type' => 'bakery'])
+            ->assertSessionHasErrors('business_type');
     }
 
     public function test_guest_can_create_owner_account_with_valid_otp(): void

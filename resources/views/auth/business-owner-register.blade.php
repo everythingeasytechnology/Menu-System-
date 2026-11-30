@@ -112,7 +112,7 @@ function registrationWizard() {
     return {
         step: {{ $errors->any() ? 6 : 1 }}, industry: @js(old('business_type', '')), name: @js(old('name', '')), countryCode: @js(old('country_code', '+91')), phone: @js(old('phone', '')), email: @js(old('email', '')),
         password: '', confirmation: '', otp: '', showPassword: false, sendingOtp: false, submitting: false, timer: 0, message: '', messageType: 'success', timerId: null,
-        industries: [{id:'hotels',name:'Hotels',icon:'🏨'},{id:'cafe',name:'Cafe',icon:'☕'},{id:'restaurant',name:'Restaurant',icon:'🍽️'},{id:'bakery',name:'Bakery',icon:'🥐'}],
+        industries: @js($businessTypes->map(fn ($type) => ['id' => $type->slug, 'name' => $type->name, 'icon' => $type->icon])->values()),
         get valid() { if(this.step===1)return !!this.industry; if(this.step===2)return this.name.length>=3; if(this.step===3)return /^\d{6,15}$/.test(this.phone); if(this.step===4)return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email); if(this.step===5)return this.password.length>=8&&this.password===this.confirmation; return false; },
         back(){ this.message=''; if(this.step>1)this.step--; },
         async next(){ this.message=''; if(!this.valid)return; if(this.step===5){ await this.sendOtp(true); } else { this.step++; window.scrollTo({top:0,behavior:'smooth'}); } },

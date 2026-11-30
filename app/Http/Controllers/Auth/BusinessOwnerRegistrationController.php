@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\BusinessRegistrationSuccessMail;
 use App\Mail\EmailOtpMail;
 use App\Models\Business;
+use App\Models\BusinessType;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\MailSettingsService;
@@ -32,7 +33,13 @@ class BusinessOwnerRegistrationController extends Controller
 
     public function create(): View
     {
-        return view('auth.business-owner-register');
+        $businessTypes = BusinessType::query()
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['name', 'slug', 'icon']);
+
+        return view('auth.business-owner-register', compact('businessTypes'));
     }
 
     public function sendOtp(Request $request): JsonResponse
@@ -67,7 +74,10 @@ class BusinessOwnerRegistrationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'business_type' => ['required', 'in:hotels,cafe,restaurant,bakery'],
+            'business_type' => [
+                'required',
+                Rule::exists('business_types', 'slug')->where('is_active', true),
+            ],
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'country_code' => ['required', Rule::in(array_keys(config('country_codes')))],
             'phone' => ['required', 'digits_between:6,15'],

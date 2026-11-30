@@ -29,6 +29,29 @@ Authorization: Bearer <access_token>
 Accept: application/json
 ```
 
+## Business Types
+
+`GET /business-types`
+
+Auth required: No
+
+Returns the active business types for registration, ordered by `sort_order`. No request body or validation is required.
+
+```json
+{
+  "success": true,
+  "message": "Business types",
+  "data": [
+    {
+      "id": 1,
+      "name": "Hotels",
+      "slug": "hotels",
+      "icon": "🏨"
+    }
+  ]
+}
+```
+
 ## Authentication
 
 ### Register
