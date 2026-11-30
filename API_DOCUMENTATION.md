@@ -71,6 +71,32 @@ Pass only the business ID in the URL. The response exposes only its saved coordi
 }
 ```
 
+### Update Authenticated Business Location
+
+`PATCH /business/location` (also accepts `PUT`)
+
+Auth required: Yes
+
+The bearer token determines which business is updated; do not send a business ID.
+
+```json
+{
+  "latitude": 28.7041,
+  "longitude": 77.1025
+}
+```
+
+```json
+{
+  "success": true,
+  "message": "Business location updated",
+  "data": {
+    "latitude": "28.7041",
+    "longitude": "77.1025"
+  }
+}
+```
+
 ## Authentication
 
 ### Register

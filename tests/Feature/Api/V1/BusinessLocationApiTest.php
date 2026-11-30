@@ -28,4 +28,43 @@ class BusinessLocationApiTest extends ApiTestCase
     {
         $this->getJson('/api/v1/businesses/999999/location')->assertNotFound();
     }
+
+    public function test_owner_can_update_own_business_location_using_token(): void
+    {
+        [$business, $owner] = $this->createBusinessUser('location-owner@example.com');
+
+        $this->withHeaders($this->authHeaders($owner))
+            ->patchJson('/api/v1/business/location', [
+                'latitude' => 28.7041000,
+                'longitude' => 77.1025000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Business location updated')
+            ->assertJsonPath('data.latitude', '28.7041')
+            ->assertJsonPath('data.longitude', '77.1025');
+
+        $this->assertDatabaseHas('businesses', [
+            'id' => $business->id,
+            'latitude' => '28.7041',
+            'longitude' => '77.1025',
+        ]);
+    }
+
+    public function test_business_location_update_requires_token_and_valid_coordinates(): void
+    {
+        $this->patchJson('/api/v1/business/location', [
+            'latitude' => 28.7041,
+            'longitude' => 77.1025,
+        ])->assertUnauthorized();
+
+        [, $owner] = $this->createBusinessUser('invalid-location-owner@example.com');
+
+        $this->withHeaders($this->authHeaders($owner))
+            ->patchJson('/api/v1/business/location', [
+                'latitude' => 100,
+                'longitude' => 200,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['latitude', 'longitude']);
+    }
 }
