@@ -52,6 +52,25 @@ Returns the active business types for registration, ordered by `sort_order`. No 
 }
 ```
 
+## Business Location
+
+`GET /businesses/{business_id}/location`
+
+Auth required: No
+
+Pass only the business ID in the URL. The response exposes only its saved coordinates.
+
+```json
+{
+  "success": true,
+  "message": "Business location",
+  "data": {
+    "latitude": "28.4143580",
+    "longitude": "76.9801300"
+  }
+}
+```
+
 ## Authentication
 
 ### Register

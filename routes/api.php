@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AppVersionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BusinessController;
+use App\Http\Controllers\Api\V1\BusinessLocationController;
 use App\Http\Controllers\Api\V1\BusinessTypeController;
 use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\Customers\CustomerCouponController;
@@ -38,6 +39,7 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/reset-password', [AuthController::class, 'resetPassword']);
     Route::get('app-version', [AppVersionController::class, 'show']);
     Route::get('business-types', [BusinessTypeController::class, 'index']);
+    Route::get('businesses/{business}/location', [BusinessLocationController::class, 'show']);
 
     Route::get('public/menu/{qr}', [PublicMenuController::class, 'menu']);
     Route::get('public/menu/{qr}/items/{menuItem}', [PublicMenuController::class, 'item']);
