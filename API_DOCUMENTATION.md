@@ -122,7 +122,7 @@ Pass a service-point/table code such as `SP-EBWIKAIG`. The API resolves its busi
 
 Auth required: No
 
-Returns every active (`preparing`, `ready`, or `served`) order for a code such as `SP-EBWIKAIG`. Completed and cancelled orders are excluded. `customer_email` and `customer_phone` are included only when the customer provided them.
+Returns every active (`preparing`, `ready`, or `served`) order for a code such as `SP-EBWIKAIG`. Completed and cancelled orders are excluded. `customer_email` and `customer_phone` are always included and return `null` when the customer did not provide them.
 
 ```json
 {
