@@ -65,7 +65,7 @@
         class="flex h-20 items-center justify-between border-b border-white/5 px-4 transition-all duration-300"
         :class="sidebarCompact ? 'lg:px-3' : 'lg:px-4'"
     >
-        <a href="/" class="flex min-w-0 items-center gap-3">
+        <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3" aria-label="Open dashboard">
             @if($logoUrl)
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white p-1 shadow-lg">
                     <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-full w-full object-contain">
