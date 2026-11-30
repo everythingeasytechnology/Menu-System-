@@ -97,6 +97,25 @@ The bearer token determines which business is updated; do not send a business ID
 }
 ```
 
+### Location by Table/Service Point Code
+
+`GET /service-points/code/{code}/business-location`
+
+Auth required: No
+
+Pass a service-point/table code such as `SP-EBWIKAIG`. The API resolves its business and returns only the saved coordinates.
+
+```json
+{
+  "success": true,
+  "message": "Business location",
+  "data": {
+    "latitude": "28.4143580",
+    "longitude": "76.9801300"
+  }
+}
+```
+
 ## Authentication
 
 ### Register

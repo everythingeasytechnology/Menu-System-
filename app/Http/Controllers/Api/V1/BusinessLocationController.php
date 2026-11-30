@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\Api\V1\Business\UpdateBusinessLocationRequest;
 use App\Models\Business;
+use App\Models\ServicePoint;
 use Illuminate\Http\JsonResponse;
 
 class BusinessLocationController extends ApiController
@@ -38,5 +39,22 @@ class BusinessLocationController extends ApiController
             'latitude' => $business->latitude,
             'longitude' => $business->longitude,
         ], 'Business location updated');
+    }
+
+    public function showByServicePointCode(string $code): JsonResponse
+    {
+        $servicePoint = ServicePoint::query()
+            ->with('business:id,latitude,longitude')
+            ->where('code', $code)
+            ->first();
+
+        if (! $servicePoint || ! $servicePoint->business) {
+            return $this->error('Service point not found.', 404);
+        }
+
+        return $this->success([
+            'latitude' => $servicePoint->business->latitude,
+            'longitude' => $servicePoint->business->longitude,
+        ], 'Business location');
     }
 }
