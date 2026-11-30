@@ -36,6 +36,8 @@ class PublicServicePointController extends ApiController
                 'total' => (float) $order->total,
                 'notes' => $order->notes,
                 'created_at' => $order->created_at?->toISOString(),
+                ...($order->customer_email ? ['customer_email' => $order->customer_email] : []),
+                ...($order->customer_phone ? ['customer_phone' => $order->customer_phone] : []),
                 'items' => OrderItemResource::collection($order->items)->resolve(request()),
             ])
             ->values();

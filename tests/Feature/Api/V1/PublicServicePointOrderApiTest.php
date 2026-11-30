@@ -33,6 +33,8 @@ class PublicServicePointOrderApiTest extends ApiTestCase
             'total' => 525,
             'payment_status' => 'unpaid',
             'order_status' => 'preparing',
+            'customer_email' => 'guest@example.com',
+            'customer_phone' => '+919876543210',
         ]);
         Order::create([
             'business_id' => $business->id,
@@ -52,6 +54,8 @@ class PublicServicePointOrderApiTest extends ApiTestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $active->id)
             ->assertJsonPath('data.0.order_number', 'ORD-SP-101')
+            ->assertJsonPath('data.0.customer_email', 'guest@example.com')
+            ->assertJsonPath('data.0.customer_phone', '+919876543210')
             ->assertJsonMissing(['order_number' => 'ORD-SP-100']);
     }
 
