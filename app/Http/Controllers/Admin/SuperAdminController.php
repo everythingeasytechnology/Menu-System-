@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\BusinessRegistrationSuccessMail;
 use App\Models\AppVersion;
 use App\Models\Business;
+use App\Models\BusinessType;
 use App\Models\MailSetting;
 use App\Models\Order;
 use App\Models\PresetFoodImage;
@@ -88,6 +89,7 @@ class SuperAdminController extends Controller
     {
         return view('admin.businesses.create', [
             'businessStatuses' => self::BUSINESS_STATUSES,
+            'businessTypes' => BusinessType::active()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
@@ -101,6 +103,12 @@ class SuperAdminController extends Controller
                 ->loadCount(['orders', 'menuItems', 'categories', 'restaurantTables', 'rooms', 'servicePoints']),
             'businessStatuses' => self::BUSINESS_STATUSES,
             'ownerStatuses' => self::OWNER_STATUSES,
+            'businessTypes' => BusinessType::query()
+                ->where('is_active', true)
+                ->orWhere('slug', $business->type)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
@@ -108,7 +116,7 @@ class SuperAdminController extends Controller
     {
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:255'],
-            'business_type' => ['required', 'string', 'max:50'],
+            'business_type' => ['required', Rule::exists('business_types', 'slug')->where('is_active', true)],
             'business_status' => ['required', 'string', Rule::in(array_keys(self::BUSINESS_STATUSES))],
             'business_email' => ['nullable', 'email', 'max:255'],
             'business_phone' => ['nullable', 'string', 'max:30'],
@@ -166,7 +174,7 @@ class SuperAdminController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'string', 'max:50'],
+            'type' => ['required', Rule::exists('business_types', 'slug')],
             'status' => ['required', 'string', Rule::in(array_keys(self::BUSINESS_STATUSES))],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],

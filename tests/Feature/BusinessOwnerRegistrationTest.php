@@ -48,21 +48,21 @@ class BusinessOwnerRegistrationTest extends TestCase
         Cache::put('auth:email-otp:'.sha1($email), ['email' => $email, 'otp_hash' => Hash::make('1234')], 300);
 
         $response = $this->post('/register', [
-            'business_type' => 'restaurant', 'name' => 'New Owner', 'country_code' => '+91', 'phone' => '9876543210', 'email' => $email,
+            'business_type' => 'restaurant', 'business_name' => 'New Restaurant', 'latitude' => '28.6139000', 'longitude' => '77.2090000', 'country_code' => '+91', 'phone' => '9876543210', 'email' => $email,
             'password' => 'password123', 'password_confirmation' => 'password123', 'otp' => '1234',
         ]);
 
         $response->assertRedirect(route('dashboard'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => $email, 'phone' => '+919876543210', 'role' => 'owner', 'status' => 'active']);
-        $this->assertDatabaseHas('businesses', ['name' => "New Owner's Business", 'type' => 'restaurant']);
+        $this->assertDatabaseHas('businesses', ['name' => 'New Restaurant', 'type' => 'restaurant', 'latitude' => '28.6139000', 'longitude' => '77.2090000']);
         $this->assertNull(Cache::get('auth:email-otp:'.sha1($email)));
     }
 
     public function test_registration_rejects_invalid_otp(): void
     {
         $this->post('/register', [
-            'business_type' => 'cafe', 'name' => 'New Owner', 'country_code' => '+91', 'phone' => '9876543210', 'email' => 'owner@example.com',
+            'business_type' => 'cafe', 'business_name' => 'New Cafe', 'latitude' => '28.6139000', 'longitude' => '77.2090000', 'country_code' => '+91', 'phone' => '9876543210', 'email' => 'owner@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123', 'otp' => '9999',
         ])->assertSessionHasErrors('otp');
 

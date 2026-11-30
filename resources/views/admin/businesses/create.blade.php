@@ -24,7 +24,11 @@
                 </label>
                 <label class="block">
                     <span class="text-[10px] font-black uppercase tracking-wider text-muted">Business Type</span>
-                    <input name="business_type" value="{{ old('business_type', 'restaurant') }}" required class="mt-1 h-10 w-full rounded-lg border border-border bg-card-tint px-3 text-sm font-bold text-ink outline-none focus:border-orange">
+                    <select name="business_type" required class="mt-1 h-10 w-full rounded-lg border border-border bg-card-tint px-3 text-sm font-bold text-ink outline-none focus:border-orange">
+                        @foreach($businessTypes as $type)
+                            <option value="{{ $type->slug }}" @selected(old('business_type', 'restaurant') === $type->slug)>{{ $type->icon }} {{ $type->name }}</option>
+                        @endforeach
+                    </select>
                 </label>
                 <label class="block">
                     <span class="text-[10px] font-black uppercase tracking-wider text-muted">Status</span>

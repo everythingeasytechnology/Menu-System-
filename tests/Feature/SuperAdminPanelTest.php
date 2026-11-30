@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AppVersion;
 use App\Models\Business;
+use App\Models\BusinessType;
 use App\Models\MailSetting;
 use App\Models\PresetFoodImage;
 use App\Models\User;
@@ -39,6 +40,7 @@ class SuperAdminPanelTest extends TestCase
             ->assertSee('Orders and Sales')
             ->assertSee('View Businesses')
             ->assertSee('Create Business')
+            ->assertSee('Business Types')
             ->assertSee('Menu Images')
             ->assertSee('Mail Settings')
             ->assertSee('App Version');
@@ -50,6 +52,86 @@ class SuperAdminPanelTest extends TestCase
 
         $this->get('/admin')
             ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_superadmin_can_manage_business_types(): void
+    {
+        $superadmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'business-types-super@example.com',
+            'password' => 'password123',
+            'role' => 'superadmin',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($superadmin);
+
+        $this->get(route('admin.business-types.index'))
+            ->assertOk()
+            ->assertSee('Add Business Type')
+            ->assertSee('Restaurant');
+
+        $this->post(route('admin.business-types.store'), [
+            'name' => 'Food Truck',
+            'slug' => 'food-truck',
+            'icon' => '🚚',
+            'sort_order' => 5,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $type = BusinessType::where('slug', 'food-truck')->firstOrFail();
+
+        $this->put(route('admin.business-types.update', $type), [
+            'name' => 'Mobile Kitchen',
+            'slug' => 'mobile-kitchen',
+            'icon' => '🚐',
+            'sort_order' => 6,
+            'is_active' => '0',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('business_types', [
+            'name' => 'Mobile Kitchen',
+            'slug' => 'mobile-kitchen',
+            'is_active' => false,
+        ]);
+
+        $this->delete(route('admin.business-types.destroy', $type->fresh()))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('business_types', ['slug' => 'mobile-kitchen']);
+    }
+
+    public function test_business_type_in_use_cannot_be_deleted_and_slug_change_updates_businesses(): void
+    {
+        $superadmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'business-type-usage-super@example.com',
+            'password' => 'password123',
+            'role' => 'superadmin',
+            'status' => 'active',
+        ]);
+        $type = BusinessType::where('slug', 'restaurant')->firstOrFail();
+        $business = Business::create([
+            'name' => 'Linked Restaurant',
+            'type' => 'restaurant',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($superadmin);
+
+        $this->delete(route('admin.business-types.destroy', $type))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->put(route('admin.business-types.update', $type), [
+            'name' => 'Dining Restaurant',
+            'slug' => 'dining-restaurant',
+            'icon' => '🍽️',
+            'sort_order' => 30,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->assertSame('dining-restaurant', $business->fresh()->type);
     }
 
     public function test_admin_dashboard_shows_business_owners_not_staff_users(): void

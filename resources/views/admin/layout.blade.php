@@ -133,6 +133,20 @@
                             </svg>
                             <span x-show="!adminSidebarCompact" x-transition class="truncate">Menu Images</span>
                         </a>
+                        <a
+                            href="{{ route('admin.business-types.index') }}"
+                            @class([
+                                'group flex h-11 items-center gap-3 rounded-lg px-3 text-sm transition',
+                                'bg-orange font-black text-white shadow-lg shadow-orange/20' => request()->routeIs('admin.business-types.*'),
+                                'font-bold text-white/75 hover:bg-white/10 hover:text-white' => ! request()->routeIs('admin.business-types.*'),
+                            ])
+                        >
+                            <svg class="h-5 w-5 shrink-0 text-current" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <path d="M4 5h16v5H4V5Zm0 9h16v5H4v-5Z" stroke-linejoin="round" />
+                                <path d="M8 7.5h.01M8 16.5h.01" stroke-linecap="round" />
+                            </svg>
+                            <span x-show="!adminSidebarCompact" x-transition class="truncate">Business Types</span>
+                        </a>
                     </div>
                 </div>
 

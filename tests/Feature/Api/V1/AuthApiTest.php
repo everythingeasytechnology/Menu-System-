@@ -24,14 +24,18 @@ class AuthApiTest extends ApiTestCase
             'password_confirmation' => 'password123',
             'business_name' => 'Everything Easy Cafe',
             'business_type' => 'restaurant',
+            'latitude' => 28.6139000,
+            'longitude' => 77.2090000,
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.token_type', 'Bearer')
-            ->assertJsonPath('data.business.name', 'Everything Easy Cafe');
+            ->assertJsonPath('data.business.name', 'Everything Easy Cafe')
+            ->assertJsonPath('data.business.latitude', '28.6139')
+            ->assertJsonPath('data.business.longitude', '77.209');
 
-        $this->assertDatabaseHas('businesses', ['name' => 'Everything Easy Cafe']);
+        $this->assertDatabaseHas('businesses', ['name' => 'Everything Easy Cafe', 'latitude' => '28.6139', 'longitude' => '77.209']);
         $this->assertDatabaseHas('users', ['email' => 'akhil@example.com', 'role' => 'owner']);
     }
 
@@ -47,6 +51,8 @@ class AuthApiTest extends ApiTestCase
             'password_confirmation' => 'password123',
             'business_name' => 'Mail Cafe',
             'business_type' => 'restaurant',
+            'latitude' => 28.6139000,
+            'longitude' => 77.2090000,
         ])->assertCreated()
             ->assertJsonPath('data.business.name', 'Mail Cafe');
 

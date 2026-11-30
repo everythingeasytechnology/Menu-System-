@@ -55,6 +55,8 @@ class AuthController extends ApiController
                 'type' => $data['business_type'] ?? 'restaurant',
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'latitude' => (string) $data['latitude'],
+                'longitude' => (string) $data['longitude'],
             ]);
 
             $user->update(['business_id' => $business->id]);

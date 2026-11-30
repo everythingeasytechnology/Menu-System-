@@ -70,11 +70,13 @@ Body:
   "password": "password123",
   "password_confirmation": "password123",
   "business_name": "Cafe Name",
-  "business_type": "restaurant"
+  "business_type": "restaurant",
+  "latitude": 28.6139,
+  "longitude": 77.2090
 }
 ```
 
-Creates an owner user, business, and bearer token.
+Creates an owner user, business with its selected location, and bearer token. Latitude and longitude are required.
 
 ### Login
 

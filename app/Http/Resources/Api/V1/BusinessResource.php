@@ -20,6 +20,8 @@ class BusinessResource extends JsonResource
             'city' => $this->city,
             'state' => $this->state,
             'country' => $this->country,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
             'logo_path' => $this->logo_path,
             'logo_url' => $this->logo_path ? asset('storage/'.$this->logo_path) : null,
             'opening_time' => $this->opening_time,

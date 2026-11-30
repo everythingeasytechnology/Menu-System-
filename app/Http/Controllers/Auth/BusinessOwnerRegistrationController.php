@@ -78,7 +78,9 @@ class BusinessOwnerRegistrationController extends Controller
                 'required',
                 Rule::exists('business_types', 'slug')->where('is_active', true),
             ],
-            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'business_name' => ['required', 'string', 'min:3', 'max:255'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
             'country_code' => ['required', Rule::in(array_keys(config('country_codes')))],
             'phone' => ['required', 'digits_between:6,15'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -99,7 +101,7 @@ class BusinessOwnerRegistrationController extends Controller
 
         [$user, $business] = DB::transaction(function () use ($data) {
             $user = User::create([
-                'name' => $data['name'],
+                'name' => $data['business_name'],
                 'email' => Str::lower($data['email']),
                 'phone' => $this->internationalPhone($data['country_code'], $data['phone']),
                 'password' => $data['password'],
@@ -110,10 +112,12 @@ class BusinessOwnerRegistrationController extends Controller
 
             $business = Business::create([
                 'owner_user_id' => $user->id,
-                'name' => $data['name']."'s Business",
+                'name' => $data['business_name'],
                 'type' => $data['business_type'],
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'latitude' => (string) $data['latitude'],
+                'longitude' => (string) $data['longitude'],
             ]);
 
             $user->update(['business_id' => $business->id]);
