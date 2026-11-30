@@ -116,6 +116,31 @@ Pass a service-point/table code such as `SP-EBWIKAIG`. The API resolves its busi
 }
 ```
 
+### Active Orders by Table/Service Point Code
+
+`GET /service-points/code/{code}/active-orders`
+
+Auth required: No
+
+Returns every active (`preparing`, `ready`, or `served`) order for a code such as `SP-EBWIKAIG`. Completed and cancelled orders are excluded. Customer contact details are not exposed.
+
+```json
+{
+  "success": true,
+  "message": "Active service point orders",
+  "data": [
+    {
+      "id": 101,
+      "order_number": "ORD-SP-101",
+      "order_status": "preparing",
+      "payment_status": "unpaid",
+      "total": 525,
+      "items": []
+    }
+  ]
+}
+```
+
 ## Authentication
 
 ### Register

@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\OfferController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PublicMenuController;
+use App\Http\Controllers\Api\V1\PublicServicePointController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoomController;
 use App\Http\Controllers\Api\V1\ServicePointController;
@@ -41,6 +42,7 @@ Route::prefix('v1')->group(function () {
     Route::get('business-types', [BusinessTypeController::class, 'index']);
     Route::get('businesses/{business}/location', [BusinessLocationController::class, 'show']);
     Route::get('service-points/code/{code}/business-location', [BusinessLocationController::class, 'showByServicePointCode']);
+    Route::get('service-points/code/{code}/active-orders', [PublicServicePointController::class, 'activeOrders']);
 
     Route::get('public/menu/{qr}', [PublicMenuController::class, 'menu']);
     Route::get('public/menu/{qr}/items/{menuItem}', [PublicMenuController::class, 'item']);
