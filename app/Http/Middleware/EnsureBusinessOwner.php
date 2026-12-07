@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Business;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,33 @@ class EnsureBusinessOwner
         }
 
         if ($user->role === 'superadmin') {
-            return redirect()->route('admin.dashboard');
+            $impersonation = $request->session()->get('business_impersonation');
+
+            if (! $impersonation || $impersonation['admin_id'] !== $user->id) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            $business = Business::with('owner')->find($impersonation['business_id']);
+
+            if (! $business?->hasActiveDashboardOwner() || $business->owner->id !== $impersonation['owner_id']) {
+                $request->session()->forget('business_impersonation');
+                $request->session()->regenerate(true);
+
+                return redirect()->route('admin.businesses.index')
+                    ->with('error', 'Dashboard access ended because the business or owner account changed.');
+            }
+
+            $request->attributes->set('impersonated_business', $business);
+            $business->owner->setRelation('business', $business);
+
+            // Apply owner permissions to this request while keeping the admin session signed in.
+            Auth::setUser($business->owner);
+
+            try {
+                return $next($request);
+            } finally {
+                Auth::setUser($user);
+            }
         }
 
         if (! in_array($user->role, ['owner', 'admin'], true)) {

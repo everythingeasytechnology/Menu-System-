@@ -51,6 +51,16 @@ class Business extends Model
         return $this->belongsTo(User::class, 'owner_user_id');
     }
 
+    public function hasActiveDashboardOwner(): bool
+    {
+        $owner = $this->owner;
+
+        return $this->status === 'active'
+            && $owner?->role === 'owner'
+            && $owner->status === 'active'
+            && $owner->business_id === $this->id;
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

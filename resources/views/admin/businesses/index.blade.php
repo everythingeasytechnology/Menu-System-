@@ -3,7 +3,7 @@
 @section('title', 'Business List')
 @section('eyebrow', 'Business Control')
 @section('page-title', 'View Businesses')
-@section('page-subtitle', 'View business owners and open details for editing.')
+@section('page-subtitle', 'Open a business dashboard or edit business details.')
 
 @section('content')
     @include('admin.partials.alerts')
@@ -82,6 +82,14 @@
                                 <span class="mt-0.5 block text-muted">{{ $business->created_at?->format('d M Y') }}</span>
                             </td>
                             <td class="px-3 py-3 text-right">
+                                @if($business->hasActiveDashboardOwner())
+                                    <form method="POST" action="{{ route('admin.businesses.login', $business) }}" class="inline-flex">
+                                        @csrf
+                                        <button type="submit" aria-label="Login as owner of {{ $business->name }}" class="inline-flex h-8 items-center justify-center rounded-lg bg-orange px-3 text-[10px] font-black uppercase tracking-wider text-white">
+                                            Login as Owner
+                                        </button>
+                                    </form>
+                                @endif
                                 <a href="{{ route('admin.businesses.pdf', $business) }}" class="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-card px-3 text-[10px] font-black uppercase tracking-wider text-ink transition hover:border-orange hover:text-orange">
                                     PDF
                                 </a>

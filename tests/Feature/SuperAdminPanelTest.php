@@ -54,6 +54,75 @@ class SuperAdminPanelTest extends TestCase
             ->assertRedirect(route('dashboard'));
     }
 
+    public function test_superadmin_can_open_an_owner_dashboard_and_return_to_the_business_list(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'active']);
+        $business = $this->createBusinessWithActiveOwner();
+
+        $this->actingAs($admin)->get(route('admin.businesses.index'))
+            ->assertOk()
+            ->assertSee('Login as Owner')
+            ->assertSee(route('admin.businesses.login', $business));
+
+        $this->post(route('admin.businesses.login', $business))
+            ->assertRedirect(route('dashboard'));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Viewing '.$business->name.' as the owner')
+            ->assertSee('Return to Admin')
+            ->assertViewHas('business', fn (Business $dashboardBusiness) => $dashboardBusiness->is($business));
+
+        $this->delete(route('admin.businesses.return'))
+            ->assertRedirect(route('admin.businesses.index'))
+            ->assertSessionMissing('business_impersonation');
+
+        $this->assertAuthenticatedAs($admin);
+        $this->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
+
+        foreach (['business.owner_dashboard.opened', 'business.owner_dashboard.closed'] as $action) {
+            $this->assertDatabaseHas('audit_logs', [
+                'user_id' => $admin->id,
+                'business_id' => $business->id,
+                'action' => $action,
+            ]);
+        }
+    }
+
+    public function test_owner_dashboard_switch_requires_a_superadmin_and_an_active_linked_owner(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'active']);
+        $business = $this->createBusinessWithActiveOwner();
+        $owner = $business->owner;
+        $login = route('admin.businesses.login', $business);
+
+        $this->actingAs($owner)->post($login)
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionMissing('business_impersonation');
+
+        $this->actingAs($admin)->post($login)->assertRedirect(route('dashboard'));
+
+        $owner->update(['status' => 'suspended']);
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('admin.businesses.index'))
+            ->assertSessionMissing('business_impersonation');
+
+        $this->get(route('admin.businesses.index'))
+            ->assertOk()
+            ->assertDontSee('Login as Owner');
+
+        $this->post($login)
+            ->assertRedirect(route('admin.businesses.index'))
+            ->assertSessionMissing('business_impersonation');
+
+        $owner->update(['status' => 'active', 'business_id' => null]);
+
+        $this->post($login)
+            ->assertRedirect(route('admin.businesses.index'))
+            ->assertSessionMissing('business_impersonation');
+    }
+
     public function test_superadmin_can_manage_business_types(): void
     {
         $superadmin = User::create([
@@ -595,5 +664,18 @@ class SuperAdminPanelTest extends TestCase
             ->assertSessionHasErrors('host');
 
         $this->assertDatabaseCount('mail_settings', 0);
+    }
+
+    private function createBusinessWithActiveOwner(): Business
+    {
+        $owner = User::factory()->create(['role' => 'owner', 'status' => 'active']);
+        $business = $owner->ownedBusinesses()->create([
+            'name' => 'Owner Dashboard Cafe',
+            'type' => 'restaurant',
+            'status' => 'active',
+        ]);
+        $owner->update(['business_id' => $business->id]);
+
+        return $business;
     }
 }

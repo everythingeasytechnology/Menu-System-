@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\BusinessImpersonationController;
 use App\Http\Controllers\Admin\BusinessTypeController;
 use App\Http\Controllers\Admin\SuperAdminController;
 use App\Http\Controllers\Auth\BusinessOwnerLoginController;
@@ -49,6 +50,8 @@ Route::prefix('admin')
         Route::get('/businesses/{business}/edit', [SuperAdminController::class, 'editBusiness'])->name('businesses.edit');
         Route::put('/businesses/{business}', [SuperAdminController::class, 'updateBusiness'])->name('businesses.update');
         Route::get('/businesses/{business}/pdf', [SuperAdminController::class, 'downloadBusinessPdf'])->name('businesses.pdf');
+        Route::post('/businesses/{business}/login', [BusinessImpersonationController::class, 'store'])->name('businesses.login');
+        Route::delete('/businesses/owner-session', [BusinessImpersonationController::class, 'destroy'])->name('businesses.return');
         Route::resource('business-types', BusinessTypeController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('/menu-images', [SuperAdminController::class, 'menuImages'])->name('menu-images.index');
         Route::post('/menu-images', [SuperAdminController::class, 'storeMenuImage'])->name('menu-images.store');

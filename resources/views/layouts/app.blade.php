@@ -38,6 +38,17 @@
             <!-- Header Component -->
             <x-header />
 
+            @if($impersonatedBusiness = request()->attributes->get('impersonated_business'))
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card-tint px-4 py-2 text-sm md:px-8">
+                    <p class="font-semibold text-ink">Viewing {{ $impersonatedBusiness->name }} as the owner</p>
+                    <form method="POST" action="{{ route('admin.businesses.return') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="inline-flex h-8 items-center rounded-lg bg-navy px-3 text-xs font-black text-white">Return to Admin</button>
+                    </form>
+                </div>
+            @endif
+
             <!-- Main Content Scroll Container -->
             <main class="flex-1 overflow-y-auto p-4 md:p-8 focus:outline-none">
                 <div class="max-w-[1600px] mx-auto space-y-6 md:space-y-8 pb-12">
