@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login']);
     Route::post('auth/check-email', [AuthController::class, 'checkEmail']);
     Route::post('auth/check-phone', [AuthController::class, 'checkPhone']);
+    Route::post('auth/email/send-otp', [AuthController::class, 'sendEmailOtp']);
     Route::post('auth/email-otp', [AuthController::class, 'emailOtp']);
     Route::post('auth/email-otp/verify', [AuthController::class, 'verifyEmailOtp']);
     Route::get('auth/token-status', [AuthController::class, 'tokenStatus']);

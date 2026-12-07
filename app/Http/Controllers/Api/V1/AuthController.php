@@ -173,6 +173,35 @@ class AuthController extends ApiController
         ], $exists ? 'Phone number already exists' : 'Phone number is available');
     }
 
+    public function sendEmailOtp(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        try {
+            throw_unless(filled(config('mail.mailers.zeptomail.api_key')), 'Zoho CPaaS email key is not configured.');
+
+            $otp = (string) random_int(100000, 999999);
+            $sent = Mail::mailer('zeptomail')->to($data['email'])->send(new EmailOtpMail($otp));
+
+            throw_unless($sent, 'Zoho CPaaS OTP email was not sent.');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'sent' => false,
+                'message' => 'Unable to send OTP.',
+            ], 503);
+        }
+
+        return response()->json([
+            'sent' => true,
+            'message' => 'OTP sent successfully.',
+            'otp' => $otp,
+        ], headers: ['Cache-Control' => 'no-store, private']);
+    }
+
     public function emailOtp(Request $request): JsonResponse
     {
         $data = $request->validate([
