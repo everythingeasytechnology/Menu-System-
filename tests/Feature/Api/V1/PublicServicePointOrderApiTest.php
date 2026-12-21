@@ -14,7 +14,7 @@ class PublicServicePointOrderApiTest extends ApiTestCase
         $point = ServicePoint::create([
             'business_id' => $business->id,
             'code' => 'SP-EBWIKAIG',
-            'qr_identifier' => 'qr-active-orders',
+            'qr_identifier' => 'sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx',
             'name' => 'Table 1',
             'seats' => 4,
             'category' => 'Main Hall',
@@ -58,6 +58,12 @@ class PublicServicePointOrderApiTest extends ApiTestCase
             ->assertJsonPath('data.0.customer_name', 'Guest Customer')
             ->assertJsonPath('data.0.customer_email', 'guest@example.com')
             ->assertJsonPath('data.0.customer_phone', '+919876543210')
+            ->assertJsonMissing(['order_number' => 'ORD-SP-100']);
+
+        $this->getJson('/api/v1/service-points/code/sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx/active-orders')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $active->id)
             ->assertJsonMissing(['order_number' => 'ORD-SP-100']);
     }
 

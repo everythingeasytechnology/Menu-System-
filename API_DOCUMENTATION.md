@@ -122,7 +122,7 @@ Pass a service-point/table code such as `SP-EBWIKAIG` or a service point QR iden
 
 Auth required: No
 
-Returns every active (`preparing`, `ready`, or `served`) order for a code such as `SP-EBWIKAIG`. Completed and cancelled orders are excluded. `customer_name`, `customer_email`, and `customer_phone` are always included and return `null` when the customer did not provide them.
+Returns every active (`preparing`, `ready`, or `served`) order for a code such as `SP-EBWIKAIG` or a QR identifier such as `sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx`. Completed and cancelled orders are excluded. `customer_name`, `customer_email`, and `customer_phone` are always included and return `null` when the customer did not provide them.
 
 ```json
 {
