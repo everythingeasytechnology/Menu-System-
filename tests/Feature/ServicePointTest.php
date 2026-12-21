@@ -165,19 +165,24 @@ class ServicePointTest extends TestCase
         $this->get('/service-points/scanners/print')
             ->assertOk()
             ->assertViewHas('sheets', fn ($sheets) => $sheets->map->count()->values()->all() === [6, 1])
+            ->assertViewHas('cutGuides', true)
             ->assertSeeText('Scan to Order')
+            ->assertSeeText('Smart Menu')
+            ->assertDontSee('SP-PRINT-1')
             ->assertDontSee('SP-OTHER')
             ->assertDontSee('SP-INACTIVE');
 
-        $this->get('/service-points/scanners/print?per_page=4')
+        $this->get('/service-points/scanners/print?per_page=4&cut_guides=0')
             ->assertOk()
+            ->assertViewHas('cutGuides', false)
             ->assertViewHas('sheets', fn ($sheets) => $sheets->map->count()->values()->all() === [4, 3]);
 
         $point = $points->first();
         $this->get('/service-points/scanners/print?point='.$point->id)
             ->assertOk()
-            ->assertViewHas('cards', fn ($cards) => $cards->count() === 1 && $cards->first()['code'] === $point->code)
-            ->assertSee('SP-PRINT-1');
+            ->assertViewHas('cards', fn ($cards) => $cards->count() === 1 && $cards->first()['name'] === $point->name)
+            ->assertSeeText('Print Table 1')
+            ->assertDontSee('SP-PRINT-1');
 
         $this->get('/service-points/scanners/print?point='.$otherPoint->id)->assertNotFound();
     }

@@ -21,24 +21,30 @@
         .preview { padding: 24px 12px; overflow-x: auto; }
         .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 88mm; align-content: start; gap: 4mm; width: 210mm; min-height: 297mm; padding: 10mm; margin: 0 auto 24px; background: #fff; box-shadow: 0 4px 18px #1e293b1a; }
         .sheet.layout-four { grid-auto-rows: 132mm; }
-        .scanner-card { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; align-items: center; gap: 1.5mm; padding: 4mm; border: 0.45mm solid #e6e9ee; border-top: 1.8mm solid #ff7a00; border-radius: 4mm; color: #172033; background: #fff; text-align: center; overflow: hidden; break-inside: avoid; }
-        .brand { font-size: 9.5pt; font-weight: 800; line-height: 1.2; letter-spacing: .045em; overflow-wrap: anywhere; }
-        .headline { margin: 0; font-size: 21pt; line-height: 1.08; letter-spacing: -.045em; font-weight: 900; }
-        .headline span { color: #e76c00; }
-        .scan-area { display: flex; flex-direction: column; align-items: center; align-self: stretch; justify-content: center; min-height: 0; min-width: 0; gap: 1mm; }
-        .qr { display: block; width: 49mm; height: auto; max-width: 100%; max-height: calc(100% - 5mm); object-fit: contain; flex-shrink: 1; background: #fff; }
-        .instruction { flex-shrink: 0; margin: 0; font-size: 8pt; line-height: 1.15; color: #475569; }
-        .table-label { display: flex; align-items: center; justify-content: space-between; gap: 2mm; padding: 2.1mm 2.5mm; border: 0.3mm solid #ffd7b2; border-radius: 2mm; background: #fff5eb; text-align: left; }
-        .table-name { min-width: 0; font-size: 11pt; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
-        .table-code { flex-shrink: 0; font-size: 7.5pt; font-weight: 700; color: #75410d; }
-        .layout-four .scanner-card { padding: 5mm; gap: 3mm; }
-        .layout-four .brand { font-size: 12pt; }
-        .layout-four .headline { font-size: 27pt; }
-        .layout-four .qr { width: 72mm; max-height: calc(100% - 6mm); }
-        .layout-four .instruction { font-size: 9pt; }
+        .card-slot { position: relative; min-width: 0; min-height: 0; break-inside: avoid; }
+        .with-cut-guides .card-slot::after { content: ''; position: absolute; inset: -0.8mm; border: 0.2mm dashed #87949a; pointer-events: none; }
+        .scanner-card { display: grid; height: 100%; grid-template-rows: auto auto minmax(0, 1fr) auto; align-items: center; gap: 1mm; padding: 3mm; border: 0.4mm solid #006568; border-top: 1.1mm solid #ff8500; border-radius: 2.5mm; color: #073f43; background: #fff; text-align: center; overflow: hidden; }
+        .brand-block { min-width: 0; }
+        .brand { margin: 0; font-size: 19pt; font-weight: 900; line-height: 1.05; letter-spacing: -.055em; }
+        .brand span { color: #ed7900; }
+        .powered-by { margin: 0.5mm 0 0; font-size: 7.5pt; line-height: 1.1; font-weight: 700; }
+        .business-name { margin: 1mm 0 0; font-size: 9pt; font-weight: 700; line-height: 1.15; color: #284e51; overflow-wrap: anywhere; }
+        .headline { margin: 0; padding: 1.6mm 2mm; border-radius: 6mm; background: #006568; color: #fff; font-size: 13pt; line-height: 1.1; font-weight: 800; }
+        .scan-area { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-self: stretch; min-height: 0; min-width: 0; gap: 1mm; }
+        .qr-frame { display: flex; width: auto; height: 100%; max-width: 100%; max-height: 53mm; aspect-ratio: 1; justify-content: center; align-items: center; padding: .5mm; border: .45mm solid #006568; border-radius: 3mm; background: #fff; }
+        .qr { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+        .instruction { margin: 0; font-size: 8pt; line-height: 1.1; color: #284e51; font-weight: 700; }
+        .table-label { padding: 2mm 2.5mm; border-top: .8mm solid #ff8500; border-radius: 1.5mm; background: #073f43; color: #fff; }
+        .table-name { font-size: 12pt; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+        .layout-four .scanner-card { padding: 4.5mm; gap: 2mm; }
+        .layout-four .brand { font-size: 27pt; }
+        .layout-four .powered-by { font-size: 10pt; }
+        .layout-four .business-name { font-size: 12pt; }
+        .layout-four .headline { font-size: 17pt; padding: 2mm; }
+        .layout-four .qr-frame { max-height: 73mm; }
+        .layout-four .instruction { font-size: 10pt; }
         .layout-four .table-label { padding: 3mm; }
-        .layout-four .table-name { font-size: 14pt; }
-        .layout-four .table-code { font-size: 9pt; }
+        .layout-four .table-name { font-size: 17pt; }
         .empty { max-width: 420px; margin: 40px auto; padding: 30px; border-radius: 12px; background: #fff; text-align: center; }
         @media (max-width: 600px) { .toolbar { padding: 12px; } .actions { gap: 5px; } .preview { padding: 12px; } }
         @media print {
@@ -60,9 +66,10 @@
             <a class="button" href="{{ route('service-points.index') }}">Service Points</a>
             <nav class="layout-selector" aria-label="Scanners per page">
                 @foreach([4, 6] as $size)
-                    <a href="{{ route('service-points.scanners.print', array_filter(['point' => $pointId, 'per_page' => $size])) }}" aria-current="{{ $perPage === $size ? 'true' : 'false' }}">{{ $size }} per page</a>
+                    <a href="{{ route('service-points.scanners.print', ['point' => $pointId, 'per_page' => $size, 'cut_guides' => (int) $cutGuides]) }}" aria-current="{{ $perPage === $size ? 'true' : 'false' }}">{{ $size }} per page</a>
                 @endforeach
             </nav>
+            <a class="button" href="{{ route('service-points.scanners.print', ['point' => $pointId, 'per_page' => $perPage, 'cut_guides' => (int) ! $cutGuides]) }}" aria-label="{{ $cutGuides ? 'Hide cutting guides' : 'Show cutting guides' }}">Cutting guides {{ $cutGuides ? 'On' : 'Off' }}</a>
             <button class="button primary" type="button" onclick="window.print()" @disabled($cards->isEmpty())>
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
                 Print {{ $pointId ? 'Scanner' : 'Scanners' }}
@@ -72,20 +79,25 @@
 
     <main class="preview">
         @forelse($sheets as $sheet)
-            <section class="sheet {{ $perPage === 4 ? 'layout-four' : 'layout-six' }}" aria-label="Page {{ $loop->iteration }}">
+            <section class="sheet {{ $perPage === 4 ? 'layout-four' : 'layout-six' }} {{ $cutGuides ? 'with-cut-guides' : '' }}" aria-label="Page {{ $loop->iteration }}">
                 @foreach($sheet as $card)
-                    <article class="scanner-card">
-                        <div class="brand">{{ $business->name }}</div>
-                        <h2 class="headline">Scan to <span>Order</span></h2>
-                        <div class="scan-area">
-                            <img class="qr" src="{{ $card['qr_image'] }}" alt="Order QR code for {{ $card['name'] }}">
-                            <p class="instruction">Open your camera and scan to order</p>
-                        </div>
-                        <div class="table-label">
-                            <span class="table-name">{{ $card['name'] }}</span>
-                            <span class="table-code">{{ $card['code'] }}</span>
-                        </div>
-                    </article>
+                    <div class="card-slot">
+                        <article class="scanner-card">
+                            <div class="brand-block">
+                                <div class="brand">Smart <span>Menu</span></div>
+                                <p class="powered-by">Powered by EverythingEasy</p>
+                                <p class="business-name">{{ $business->name }}</p>
+                            </div>
+                            <h2 class="headline">Scan to Order</h2>
+                            <div class="scan-area">
+                                <div class="qr-frame">
+                                    <img class="qr" src="{{ $card['qr_image'] }}" alt="Order QR code for {{ $card['name'] }}">
+                                </div>
+                                <p class="instruction">View the menu · Place your order</p>
+                            </div>
+                            <div class="table-label"><span class="table-name">{{ $card['name'] }}</span></div>
+                        </article>
+                    </div>
                 @endforeach
             </section>
         @empty

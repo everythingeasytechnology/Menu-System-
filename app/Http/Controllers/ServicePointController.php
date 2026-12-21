@@ -196,10 +196,13 @@ class ServicePointController extends Controller
         $data = $request->validate([
             'point' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'in:4,6'],
+            'cut_guides' => ['nullable', 'boolean'],
         ]);
         $business = $this->dashboardService->businessFor($request->user());
         $pointId = $data['point'] ?? null;
         $perPage = (int) ($data['per_page'] ?? ($pointId ? 4 : 6));
+        $cutGuides = (bool) ($data['cut_guides'] ?? true);
+        $logoPath = public_path('images/smart-menu-logo.png');
 
         $points = ServicePoint::where('business_id', $business->id)
             ->where('is_active', true)
@@ -212,8 +215,7 @@ class ServicePointController extends Controller
 
         $cards = $points->map(fn (ServicePoint $point) => [
             'name' => $point->name,
-            'code' => $point->code,
-            'qr_image' => 'data:image/png;base64,'.base64_encode($this->qrCodeService->scannerPng($this->scanUrl($point))),
+            'qr_image' => 'data:image/png;base64,'.base64_encode($this->qrCodeService->scannerPng($this->scanUrl($point), logoPath: $logoPath)),
         ]);
 
         return view('service-point-scanners-print', [
@@ -222,6 +224,7 @@ class ServicePointController extends Controller
             'sheets' => $cards->chunk($perPage),
             'perPage' => $perPage,
             'pointId' => $pointId,
+            'cutGuides' => $cutGuides,
         ]);
     }
 

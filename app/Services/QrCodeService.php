@@ -30,8 +30,7 @@ class QrCodeService
     }
 
     /**
-     * A plain QR code on a white card with a small margin — no branding,
-     * logos, or decorative elements. Suitable for printing and scanning.
+     * A QR code on a white card with a quiet margin and an optional center logo.
      */
     public function scannerPng(string $data, string $businessName = '', ?string $pointLabel = null, ?string $logoPath = null): string
     {
@@ -59,6 +58,21 @@ class QrCodeService
             imagesx($qrImage),
             imagesy($qrImage),
         );
+
+        if ($logoPath) {
+            $logo = imagecreatefromstring(file_get_contents($logoPath));
+            if (! $logo) {
+                throw new \RuntimeException('Unable to read QR scanner logo.');
+            }
+
+            // Keep the center logo small relative to the high-error-correction QR matrix.
+            $logoSize = 92;
+            $logoOffset = (int) (($size - $logoSize) / 2);
+            imagefilledrectangle($canvas, $logoOffset, $logoOffset, $logoOffset + $logoSize - 1, $logoOffset + $logoSize - 1, $white);
+            imagealphablending($canvas, true);
+            imagecopyresampled($canvas, $logo, $logoOffset, $logoOffset, 0, 0, $logoSize, $logoSize, imagesx($logo), imagesy($logo));
+            imagedestroy($logo);
+        }
 
         ob_start();
         imagepng($canvas);
