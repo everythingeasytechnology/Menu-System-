@@ -80,7 +80,16 @@ class ServicePointController extends ApiController
             return $this->error('Resource not found', 404);
         }
 
-        $servicePoint->update($request->validated());
+        $data = $request->validated();
+        if (($data['status'] ?? null) === 'available' && $servicePoint->activeOrders()->exists()) {
+            return $this->error('Settle active orders before freeing this service point.', 422);
+        }
+
+        if ($servicePoint->status === 'available' || ($data['status'] ?? null) === 'available') {
+            $servicePoint->clearBillingDetails();
+        }
+
+        $servicePoint->update($data);
         $this->auditLogService->record($request->user(), $servicePoint->business_id, 'service_point.updated', $servicePoint);
 
         return $this->success(new ServicePointResource($this->withOccupancy($servicePoint->fresh())), 'Service point updated');

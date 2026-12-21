@@ -32,6 +32,15 @@ class ServicePoint extends Model
         'is_active' => 'boolean',
     ];
 
+    public function clearBillingDetails(): void
+    {
+        $this->fill([
+            'order_number' => null,
+            'amount' => 0,
+            'items' => null,
+        ]);
+    }
+
     public function business()
     {
         return $this->belongsTo(Business::class);

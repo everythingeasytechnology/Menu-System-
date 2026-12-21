@@ -94,32 +94,35 @@ class ServicePointController extends Controller
         $point = $this->pointForBusiness((int) $id, $business);
         $this->ensurePointReady($point, $business);
 
-        if ($request->has('status')) {
-            $point->status = $request->input('status');
-            if ($point->status === 'available') {
-                if ($this->activeOrdersForPoint($point, $business)->exists()) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Settle active orders before freeing this service point.',
-                    ], 422);
-                }
+        $requestedStatus = $request->input('status', $point->status);
+        if ($request->has('status') && $requestedStatus === 'available' && $this->activeOrdersForPoint($point, $business)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Settle active orders before freeing this service point.',
+            ], 422);
+        }
 
-                $point->items = [];
-                $point->amount = 0.00;
-                $point->order_number = null;
-            } elseif ($point->status === 'occupied' && !$point->order_number) {
+        if ($point->status === 'available' || $requestedStatus === 'available') {
+            $point->clearBillingDetails();
+        }
+
+        if ($request->has('status')) {
+            $point->status = $requestedStatus;
+            if ($point->status === 'occupied' && !$point->order_number) {
                 $point->order_number = '#KFC' . rand(1000, 9999);
                 $point->amount = 0.00;
                 $point->items = [];
             }
         }
 
-        if ($request->has('items')) {
-            $point->items = $request->input('items');
-        }
+        if ($point->status !== 'available') {
+            if ($request->has('items')) {
+                $point->items = $request->input('items');
+            }
 
-        if ($request->has('amount')) {
-            $point->amount = floatval($request->input('amount'));
+            if ($request->has('amount')) {
+                $point->amount = floatval($request->input('amount'));
+            }
         }
 
         $point->save();
@@ -292,6 +295,7 @@ class ServicePointController extends Controller
         $activeStatus = $orders->isEmpty()
             ? $point->status
             : ($orders->every(fn (Order $order) => $order->order_status === 'completed') ? 'bill-pending' : 'occupied');
+        $isAvailable = $activeStatus === 'available';
 
         return [
             'id' => $point->id,
@@ -307,9 +311,9 @@ class ServicePointController extends Controller
             'scan_url' => $this->scanUrl($point),
             'scanner_url' => route('service-points.scanner', ['id' => $point->id, 'code' => $point->code]),
             'scanner_print_url' => route('service-points.scanners.print', ['point' => $point->id]),
-            'order_number' => $orders->isNotEmpty() ? $this->billLabel($orders) : $point->order_number,
-            'amount' => $orders->isNotEmpty() ? $runningBalance : (float) $point->amount,
-            'items' => $orders->isNotEmpty() ? $this->orderItemPayload($orders) : $this->legacyItems($point),
+            'order_number' => $isAvailable ? null : ($orders->isNotEmpty() ? $this->billLabel($orders) : $point->order_number),
+            'amount' => $isAvailable ? 0.0 : ($orders->isNotEmpty() ? $runningBalance : (float) $point->amount),
+            'items' => $isAvailable ? [] : ($orders->isNotEmpty() ? $this->orderItemPayload($orders) : $this->legacyItems($point)),
             'active_order_count' => $orders->count(),
             'active_orders' => $orders->map(fn (Order $order) => [
                 'id' => $order->id,
@@ -319,7 +323,7 @@ class ServicePointController extends Controller
                 'status_label' => ucfirst(str_replace('_', ' ', $order->order_status)),
                 'payment_status' => $order->payment_status,
                 'total' => (float) $order->total,
-                'amount_label' => 'Rs. '.number_format((float) $order->total, 2),
+                'amount_label' => $business->formatMoney((float) $order->total),
                 'customer' => $order->customer_name ?: 'Walk-in Customer',
                 'customer_email' => $order->customer_email,
                 'items' => $order->items->map(fn ($item) => [

@@ -104,6 +104,9 @@ class ServicePointApiTest extends ApiTestCase
             'point_type' => 'table',
             'status' => 'available',
             'is_active' => true,
+            'order_number' => 'ORD-OLD',
+            'amount' => 99,
+            'items' => [['label' => 'Previous Pizza']],
         ]);
         $order = Order::create([
             'business_id' => $business->id,
@@ -138,6 +141,21 @@ class ServicePointApiTest extends ApiTestCase
             ->getJson('/api/v1/service-points?status=available')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $availablePoint->id);
+            ->assertJsonPath('data.0.id', $availablePoint->id)
+            ->assertJsonPath('data.0.amount', 0)
+            ->assertJsonPath('data.0.items', [])
+            ->assertJsonPath('data.0.order_number', null);
+
+        $this->withHeaders($this->authHeaders($user))
+            ->patchJson('/api/v1/service-points/'.$availablePoint->id, ['status' => 'available'])
+            ->assertOk()
+            ->assertJsonPath('data.amount', 0)
+            ->assertJsonPath('data.items', []);
+
+        $this->assertDatabaseHas('service_points', ['id' => $availablePoint->id, 'amount' => 0, 'items' => null, 'order_number' => null]);
+
+        $this->withHeaders($this->authHeaders($user))
+            ->patchJson('/api/v1/service-points/'.$occupiedPoint->id, ['status' => 'available'])
+            ->assertStatus(422);
     }
 }

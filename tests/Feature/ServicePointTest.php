@@ -106,6 +106,55 @@ class ServicePointTest extends TestCase
         $this->assertEquals(250.00, $point->amount);
     }
 
+    public function test_available_point_does_not_show_or_reuse_previous_bill(): void
+    {
+        $point = ServicePoint::create([
+            'business_id' => $this->business->id,
+            'code' => 'SP-STALE', 'name' => 'Vacant Table', 'seats' => 4, 'category' => 'Dining Hall',
+            'status' => 'available', 'is_active' => true,
+            'order_number' => 'ORD-PREVIOUS', 'amount' => 99, 'items' => [['label' => '1x Pizza (Small)']],
+        ]);
+        $previousOrder = Order::create([
+            'business_id' => $this->business->id, 'service_point_id' => $point->id,
+            'order_number' => 'ORD-PREVIOUS', 'order_type' => 'dine_in', 'subtotal' => 99, 'total' => 99,
+            'payment_status' => 'paid', 'order_status' => 'completed',
+        ]);
+
+        $this->get('/service-points')
+            ->assertOk()
+            ->assertViewHas('points', function ($points) use ($point) {
+                $payload = $points->firstWhere('id', $point->id);
+
+                return $payload['status'] === 'available' && $payload['amount'] === 0.0
+                    && $payload['items'] === [] && $payload['order_number'] === null;
+            });
+
+        $this->putJson("/service-points/{$point->id}", ['status' => 'occupied'])
+            ->assertOk()
+            ->assertJsonPath('point.amount', 0)
+            ->assertJsonPath('point.items', []);
+
+        $this->putJson("/service-points/{$point->id}", [
+            'status' => 'available', 'amount' => 99, 'items' => [['label' => '1x Pizza (Small)']],
+        ])->assertOk()
+            ->assertJsonPath('point.status', 'available')
+            ->assertJsonPath('point.amount', 0)
+            ->assertJsonPath('point.items', [])
+            ->assertJsonPath('point.order_number', null);
+
+        $this->assertDatabaseHas('service_points', ['id' => $point->id, 'amount' => 0, 'items' => null, 'order_number' => null]);
+        $this->assertDatabaseHas('orders', ['id' => $previousOrder->id, 'total' => 99, 'order_status' => 'completed']);
+
+        $order = $this->createOrderForPoint($point, ['order_status' => 'ready', 'total' => 150]);
+        $this->get('/service-points')->assertViewHas('points', function ($points) use ($point, $order) {
+            $payload = $points->firstWhere('id', $point->id);
+
+            return $payload['status'] === 'occupied' && $payload['amount'] === 150.0
+                && $payload['active_orders'][0]['id'] === $order->id;
+        });
+        $this->putJson("/service-points/{$point->id}", ['status' => 'available'])->assertStatus(422);
+    }
+
     public function test_service_point_scanner_renders_branded_qr_png(): void
     {
         config(['app.customer_menu_url' => 'https://menu.example.com/{qr}']);

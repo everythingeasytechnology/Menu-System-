@@ -16,6 +16,8 @@ class ServicePointResource extends JsonResource
             ? $activeOrders->count()
             : ($this->active_orders_count ?? null);
         $hasActiveOrders = $activeOrderCount !== null && $activeOrderCount > 0;
+        $status = $hasActiveOrders ? 'occupied' : $this->status;
+        $isAvailable = $status === 'available';
 
         return [
             'id' => $this->id,
@@ -25,15 +27,15 @@ class ServicePointResource extends JsonResource
             'seats' => $this->seats,
             'category' => $this->category,
             'point_type' => $this->point_type,
-            'status' => $hasActiveOrders ? 'occupied' : $this->status,
+            'status' => $status,
             'is_active' => $this->is_active,
             'scan_url' => $this->code ? ScanUrlService::forQr($this->code) : null,
             'scanner_download_url' => url('/api/v1/service-points/'.$this->id.'/scanner').'?code='.rawurlencode($this->code),
-            'order_number' => $hasActiveOrders && $activeOrdersLoaded ? $this->billLabel($activeOrders) : $this->order_number,
-            'amount' => $hasActiveOrders && $activeOrdersLoaded
+            'order_number' => $isAvailable ? null : ($hasActiveOrders && $activeOrdersLoaded ? $this->billLabel($activeOrders) : $this->order_number),
+            'amount' => $isAvailable ? 0.0 : ($hasActiveOrders && $activeOrdersLoaded
                 ? (float) $activeOrders->sum(fn ($order) => (float) $order->total)
-                : (float) $this->amount,
-            'items' => $hasActiveOrders && $activeOrdersLoaded ? $this->orderItemPayload($activeOrders) : ($this->items ?? []),
+                : (float) $this->amount),
+            'items' => $isAvailable ? [] : ($hasActiveOrders && $activeOrdersLoaded ? $this->orderItemPayload($activeOrders) : ($this->items ?? [])),
             'active_order_count' => $this->when($activeOrderCount !== null, (int) $activeOrderCount),
             'active_orders' => $this->when($activeOrdersLoaded, fn () => $this->activeOrderPayload($activeOrders)),
         ];

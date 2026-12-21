@@ -8,6 +8,7 @@
         initialPoints: @js($points),
         initialCategories: @js($categories),
         businessName: @js($business->name),
+        currencySymbol: @js($business->currencySymbol()),
         csrf: '{{ csrf_token() }}'
     })"
     class="space-y-6"
@@ -213,7 +214,7 @@
                         x-text="t.status.replace('-', ' ')"
                     ></span>
                     
-                    <span class="text-[9px] font-bold text-ink" x-text="t.amount > 0 ? `₹ ${parseInt(t.amount)}` : ''"></span>
+                    <span class="text-[9px] font-bold text-ink" x-text="t.status !== 'available' && t.amount > 0 ? money(t.amount) : ''"></span>
                 </div>
                 <a x-show="t.is_active" :href="t.scanner_print_url" target="_blank" rel="noopener" @click.stop class="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card-tint px-2 py-1.5 text-[10px] font-bold text-ink hover:border-orange hover:text-orange">
                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
@@ -334,7 +335,7 @@
                             <div class="h-px bg-border my-2"></div>
                             <div class="flex justify-between text-xs font-bold text-ink">
                                 <span>Running Balance</span>
-                                <span x-text="`Rs. ${Number(selectedTable.amount || 0).toFixed(2)}`"></span>
+                                <span x-text="money(selectedTable.amount)"></span>
                             </div>
                         </div>
 
@@ -367,7 +368,7 @@
                         @click="settleSelectedTable()"
                         :disabled="settling"
                         class="w-full rounded-xl bg-teal hover:bg-teal/95 py-3 text-xs font-bold text-white shadow-md shadow-teal/15 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-                        x-text="settling ? 'Settling...' : `Checkout & Settle (Rs. ${Number(selectedTable.amount || 0).toFixed(2)})`"
+                        x-text="settling ? 'Settling...' : `Checkout & Settle (${money(selectedTable.amount)})`"
                     >
                     </button>
                     <button 
@@ -565,6 +566,10 @@ function servicePointManager(config) {
         // Form Fields
         categoryInput: '',
 
+        money(value) {
+            return config.currencySymbol + ' ' + Number(value || 0).toFixed(2);
+        },
+
         get selectedTable() {
             return this.tables.find(t => t.id === this.selectedTableId);
         },
@@ -613,7 +618,7 @@ function servicePointManager(config) {
         },
 
         // Trigger PUT updates to backend
-        async syncPoint(point) {
+        async syncPoint(point, status) {
             try {
                 let response = await fetch(`/service-points/${point.id}`, {
                     method: 'PUT',
@@ -621,11 +626,7 @@ function servicePointManager(config) {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': config.csrf
                     },
-                    body: JSON.stringify({
-                        status: point.status,
-                        amount: point.amount,
-                        items: point.items
-                    })
+                    body: JSON.stringify({ status })
                 });
                 let data = await response.json();
                 if (data.success) {
@@ -645,8 +646,7 @@ function servicePointManager(config) {
         async advanceStatus(status) {
             let t = this.selectedTable;
             if (t) {
-                t.status = status;
-                let synced = await this.syncPoint(t);
+                let synced = await this.syncPoint(t, status);
                 if (synced && status === 'available') {
                     this.drawerOpen = false;
                 }
