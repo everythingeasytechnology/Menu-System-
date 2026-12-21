@@ -28,7 +28,7 @@ class ServicePointResource extends JsonResource
             'status' => $hasActiveOrders ? 'occupied' : $this->status,
             'is_active' => $this->is_active,
             'scan_url' => $this->code ? ScanUrlService::forQr($this->code) : null,
-            'scanner_download_url' => url('/api/v1/service-points/'.$this->id.'/scanner'),
+            'scanner_download_url' => url('/api/v1/service-points/'.$this->id.'/scanner').'?code='.rawurlencode($this->code),
             'order_number' => $hasActiveOrders && $activeOrdersLoaded ? $this->billLabel($activeOrders) : $this->order_number,
             'amount' => $hasActiveOrders && $activeOrdersLoaded
                 ? (float) $activeOrders->sum(fn ($order) => (float) $order->total)

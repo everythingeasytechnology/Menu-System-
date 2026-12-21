@@ -111,7 +111,7 @@ class ServicePointController extends ApiController
         return $this->success([
             'qr_identifier' => $servicePoint->qr_identifier,
             'scan_url' => $this->scanUrl($servicePoint),
-            'scanner_download_url' => url('/api/v1/service-points/'.$servicePoint->id.'/scanner'),
+            'scanner_download_url' => url('/api/v1/service-points/'.$servicePoint->id.'/scanner').'?code='.rawurlencode($servicePoint->code),
         ], 'Service point QR identifier');
     }
 
@@ -123,7 +123,7 @@ class ServicePointController extends ApiController
         return response($png, 200, [
             'Content-Type' => 'image/png',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

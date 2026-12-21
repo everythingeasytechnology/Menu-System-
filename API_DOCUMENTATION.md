@@ -472,7 +472,7 @@ Create response includes:
 {
   "qr_identifier": "sp_xxxxx",
   "scan_url": "https://your-domain.com/api/v1/public/menu/SP-V5KGADQF",
-  "scanner_download_url": "https://your-domain.com/api/v1/service-points/1/scanner"
+  "scanner_download_url": "https://your-domain.com/api/v1/service-points/1/scanner?code=SP-V5KGADQF"
 }
 ```
 

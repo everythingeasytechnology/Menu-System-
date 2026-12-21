@@ -265,7 +265,7 @@
                                 View
                             </button>
                             <a
-                                :href="`${selectedTable.scanner_url}?download=1`"
+                                :href="`${selectedTable.scanner_url}&download=1`"
                                 class="rounded-lg border border-border bg-card py-1.5 text-center text-[9px] font-bold text-ink hover:bg-card-tint active:scale-95 transition-all"
                             >
                                 Download
@@ -428,7 +428,7 @@
                             Print
                         </button>
                         <a
-                            :href="`${selectedTable.scanner_url}?download=1`"
+                            :href="`${selectedTable.scanner_url}&download=1`"
                             class="rounded-lg border border-border bg-card py-2 text-center text-[9px] font-bold text-ink hover:bg-card-tint"
                         >
                             Download

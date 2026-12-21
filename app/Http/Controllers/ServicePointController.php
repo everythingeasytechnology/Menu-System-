@@ -187,7 +187,7 @@ class ServicePointController extends Controller
         return response($png, 200, [
             'Content-Type' => 'image/png',
             'Content-Disposition' => $disposition.'; filename="'.$filename.'"',
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -268,7 +268,7 @@ class ServicePointController extends Controller
             'status' => $activeStatus,
             'is_active' => (bool) $point->is_active,
             'scan_url' => $this->scanUrl($point),
-            'scanner_url' => route('service-points.scanner', $point->id),
+            'scanner_url' => route('service-points.scanner', ['id' => $point->id, 'code' => $point->code]),
             'order_number' => $orders->isNotEmpty() ? $this->billLabel($orders) : $point->order_number,
             'amount' => $orders->isNotEmpty() ? $runningBalance : (float) $point->amount,
             'items' => $orders->isNotEmpty() ? $this->orderItemPayload($orders) : $this->legacyItems($point),
