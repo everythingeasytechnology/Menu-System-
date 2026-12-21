@@ -46,9 +46,16 @@ class SuperAdminController extends Controller
 
     public function index(Request $request)
     {
+        $grossSales = $this->grossSalesByCurrency();
+        $requestedCurrency = $request->input('currency', 'INR');
+        $selectedCurrency = $grossSales->firstWhere('currency', is_string($requestedCurrency) ? strtoupper($requestedCurrency) : 'INR')
+            ?? $grossSales->first();
+
         return view('admin.dashboard', [
             'stats' => $this->stats(),
-            'charts' => $this->charts(),
+            'grossSales' => $grossSales,
+            'selectedCurrency' => $selectedCurrency,
+            'charts' => $this->charts($selectedCurrency['currency'] ?? null),
         ]);
     }
 
@@ -439,7 +446,6 @@ class SuperAdminController extends Controller
             'suspended_owners' => User::where('role', 'owner')->where('status', 'suspended')->count(),
             'orders' => Order::count(),
             'live_orders' => Order::whereIn('order_status', Order::ACTIVE_STATUSES)->count(),
-            'gross_sales' => (float) Order::where('order_status', '!=', 'cancelled')->sum('total'),
         ];
     }
 
@@ -450,23 +456,51 @@ class SuperAdminController extends Controller
         abort_if(! $business->owner || $business->owner->role !== 'owner', 404);
     }
 
-    private function charts(): array
+    private function grossSalesByCurrency()
+    {
+        return Business::query()
+            ->leftJoin('orders', function ($join) {
+                $join->on('businesses.id', '=', 'orders.business_id')
+                    ->where('orders.order_status', '!=', 'cancelled');
+            })
+            ->select('businesses.currency', 'businesses.currency_symbol')
+            ->selectRaw('COALESCE(SUM(orders.total), 0) as gross_sales')
+            ->groupBy('businesses.currency', 'businesses.currency_symbol')
+            ->get()
+            ->groupBy(fn (Business $business) => strtoupper($business->currency ?: 'INR'))
+            ->map(function ($businesses, string $currency) {
+                $business = $businesses->first(fn (Business $business) => filled($business->currency_symbol)) ?? $businesses->first();
+
+                return [
+                    'currency' => $currency,
+                    'symbol' => $business->currencySymbol(),
+                    'sales' => (float) $businesses->sum('gross_sales'),
+                ];
+            })
+            ->sortKeys()
+            ->values();
+    }
+
+    private function charts(?string $currency): array
     {
         $from = now()->startOfMonth()->subMonths(5);
         $orders = Order::query()
+            ->with('business:id,currency')
             ->where('created_at', '>=', $from)
             ->where('order_status', '!=', 'cancelled')
-            ->get(['created_at', 'total']);
+            ->get(['business_id', 'created_at', 'total']);
 
         $monthly = collect(range(5, 0))
-            ->map(function (int $offset) use ($orders) {
+            ->map(function (int $offset) use ($orders, $currency) {
                 $month = now()->startOfMonth()->subMonths($offset);
                 $monthOrders = $orders->filter(fn (Order $order) => $order->created_at?->format('Y-m') === $month->format('Y-m'));
 
                 return [
                     'label' => $month->format('M'),
                     'orders' => $monthOrders->count(),
-                    'sales' => (float) $monthOrders->sum('total'),
+                    'sales' => (float) $monthOrders
+                        ->filter(fn (Order $order) => strtoupper($order->business?->currency ?: 'INR') === $currency)
+                        ->sum('total'),
                 ];
             });
 
@@ -479,7 +513,7 @@ class SuperAdminController extends Controller
                     return [
                         ...$month,
                         'order_height' => $month['orders'] > 0 ? max(8, round(($month['orders'] / $maxOrders) * 100)) : 4,
-                        'sales_height' => $month['sales'] > 0 ? max(8, round(($month['sales'] / $maxSales) * 100)) : 4,
+                        'sales_height' => $month['sales'] > 0 ? max(8, round(($month['sales'] / $maxSales) * 100)) : 0,
                     ];
                 })
                 ->values(),

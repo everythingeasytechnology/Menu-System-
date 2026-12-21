@@ -35,7 +35,12 @@
         </div>
         <div class="rounded-lg border border-border bg-card p-3 shadow-sm">
             <span class="text-[10px] font-black uppercase tracking-wider text-muted">Gross Sales</span>
-            <strong class="mt-1 block text-xl font-black text-teal">Rs. {{ number_format($stats['gross_sales'], 2) }}</strong>
+            @forelse($grossSales as $sale)
+                <strong class="mt-1 block break-words text-xl font-black text-teal">{{ $sale['symbol'] }} {{ number_format($sale['sales'], 2) }}</strong>
+                <span class="block text-[10px] font-semibold text-muted">{{ $sale['currency'] }}</span>
+            @empty
+                <span class="mt-1 block text-xs font-semibold text-muted">No sales yet</span>
+            @endforelse
         </div>
     </section>
 
@@ -46,9 +51,21 @@
                     <h2 class="text-base font-black text-ink">Orders and Sales</h2>
                     <p class="mt-0.5 text-xs font-semibold text-muted">Last 6 months platform movement.</p>
                 </div>
-                <div class="flex items-center gap-3 text-[11px] font-black text-muted">
-                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-orange"></span>Orders</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-teal"></span>Sales</span>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-black text-muted">
+                    @if($grossSales->count() > 1)
+                        <form method="GET" action="{{ route('admin.dashboard') }}" class="flex items-center gap-1.5">
+                            <label for="sales-currency">Sales currency</label>
+                            <select id="sales-currency" name="currency" onchange="this.form.submit()" class="rounded-lg border border-border bg-card px-2 py-1 text-xs text-ink">
+                                @foreach($grossSales as $sale)
+                                    <option value="{{ $sale['currency'] }}" @selected($selectedCurrency['currency'] === $sale['currency'])>{{ $sale['currency'] }} ({{ $sale['symbol'] }})</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-orange"></span>Orders (all)</span>
+                    @if($selectedCurrency)
+                        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-teal"></span>Sales ({{ $selectedCurrency['currency'] }})</span>
+                    @endif
                 </div>
             </div>
 
@@ -61,15 +78,19 @@
                                 style="height: {{ $month['order_height'] }}%"
                                 title="{{ $month['orders'] }} orders"
                             ></span>
-                            <span
-                                class="block w-3 rounded-t bg-teal shadow-sm sm:w-4"
-                                style="height: {{ $month['sales_height'] }}%"
-                                title="Rs. {{ number_format($month['sales'], 2) }}"
-                            ></span>
+                            @if($selectedCurrency)
+                                <span
+                                    class="block w-3 rounded-t bg-teal shadow-sm sm:w-4"
+                                    style="height: {{ $month['sales_height'] }}%"
+                                    title="{{ $selectedCurrency['symbol'] }} {{ number_format($month['sales'], 2) }}"
+                                ></span>
+                            @endif
                         </div>
                         <div class="text-center">
                             <span class="block text-[10px] font-black uppercase tracking-wider text-muted">{{ $month['label'] }}</span>
-                            <span class="mt-0.5 block truncate text-[10px] font-bold text-ink">Rs. {{ number_format($month['sales'], 0) }}</span>
+                            @if($selectedCurrency)
+                                <span class="mt-0.5 block truncate text-[10px] font-bold text-ink">{{ $selectedCurrency['symbol'] }} {{ number_format($month['sales'], 0) }}</span>
+                            @endif
                         </div>
                     </div>
                 @endforeach

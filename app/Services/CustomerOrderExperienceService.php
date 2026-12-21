@@ -85,6 +85,8 @@ class CustomerOrderExperienceService
     {
         return [
             'name' => $settings->name ?: $business?->name ?: config('app.name'),
+            'currency' => $settings->currency ?: 'INR',
+            'currency_symbol' => $settings->currencySymbol(),
             'address' => $settings->address ?: $business?->address,
             'pincode' => $settings->pincode,
             'phone' => $business?->phone,

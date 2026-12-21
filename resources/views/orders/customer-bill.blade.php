@@ -158,6 +158,7 @@
     </style>
 </head>
 <body @if($autoPrint) onload="window.print()" @endif>
+    @php $currencySymbol = $payload['business']['currency_symbol']; @endphp
     <div class="shell">
         <div class="actions">
             <a href="{{ $payload['links']['track_url'] }}" class="btn">Track Order</a>
@@ -200,24 +201,24 @@
                 <div class="item">
                     <div class="item-name">{{ $index + 1 }}. {{ $item['name'] }}</div>
                     <div class="row">
-                        <span>{{ number_format($item['unit_price'], 2) }} x {{ $item['quantity'] }}</span>
-                        <span>Rs. {{ number_format($item['line_subtotal'], 2) }}</span>
+                        <span>{{ $currencySymbol }} {{ number_format($item['unit_price'], 2) }} x {{ $item['quantity'] }}</span>
+                        <span>{{ $currencySymbol }} {{ number_format($item['line_subtotal'], 2) }}</span>
                     </div>
                     @if($item['discount'] > 0)
                         <div class="row">
                             <span>Item discount</span>
-                            <span>- Rs. {{ number_format($item['discount'], 2) }}</span>
+                            <span>- {{ $currencySymbol }} {{ number_format($item['discount'], 2) }}</span>
                         </div>
                     @endif
                     @if($item['tax'] > 0)
                         <div class="row">
                             <span>GST on item</span>
-                            <span>Rs. {{ number_format($item['tax'], 2) }}</span>
+                            <span>{{ $currencySymbol }} {{ number_format($item['tax'], 2) }}</span>
                         </div>
                     @endif
                     <div class="row">
                         <span>Item total</span>
-                        <span>Rs. {{ number_format($item['line_total'], 2) }}</span>
+                        <span>{{ $currencySymbol }} {{ number_format($item['line_total'], 2) }}</span>
                     </div>
                     @if($item['special_instructions'])
                         <div class="item-note">Note: {{ $item['special_instructions'] }}</div>
@@ -229,27 +230,27 @@
             <div class="section">{{ $payload['receipt']['has_gst'] ? 'GST Bill Summary' : 'Bill Summary' }}</div>
 
             @if($payload['receipt']['has_gst'])
-                <div class="row"><span>Before GST:</span><span>Rs. {{ number_format($payload['receipt']['subtotal'], 2) }}</span></div>
+                <div class="row"><span>Before GST:</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['subtotal'], 2) }}</span></div>
                 @if($payload['receipt']['discount'] > 0)
                     <div class="row">
                         <span>{{ $payload['receipt']['coupon_code'] ? 'Coupon ('.$payload['receipt']['coupon_code'].'):' : 'Discount:' }}</span>
-                        <span>- Rs. {{ number_format($payload['receipt']['discount'], 2) }}</span>
+                        <span>- {{ $currencySymbol }} {{ number_format($payload['receipt']['discount'], 2) }}</span>
                     </div>
-                    <div class="row"><span>Before GST after discount:</span><span>Rs. {{ number_format($payload['receipt']['taxable_after_discount'], 2) }}</span></div>
+                    <div class="row"><span>Before GST after discount:</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['taxable_after_discount'], 2) }}</span></div>
                 @endif
-                <div class="row"><span>CGST ({{ number_format($payload['receipt']['cgst_rate'], 2) }}%):</span><span>Rs. {{ number_format($payload['receipt']['cgst_amount'], 2) }}</span></div>
-                <div class="row"><span>SGST ({{ number_format($payload['receipt']['sgst_rate'], 2) }}%):</span><span>Rs. {{ number_format($payload['receipt']['sgst_amount'], 2) }}</span></div>
-                <div class="row"><span>Total GST:</span><span>Rs. {{ number_format($payload['receipt']['tax'], 2) }}</span></div>
-                <div class="row total"><span>Total after GST:</span><span>Rs. {{ number_format($payload['receipt']['total'], 2) }}</span></div>
+                <div class="row"><span>CGST ({{ number_format($payload['receipt']['cgst_rate'], 2) }}%):</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['cgst_amount'], 2) }}</span></div>
+                <div class="row"><span>SGST ({{ number_format($payload['receipt']['sgst_rate'], 2) }}%):</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['sgst_amount'], 2) }}</span></div>
+                <div class="row"><span>Total GST:</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['tax'], 2) }}</span></div>
+                <div class="row total"><span>Total after GST:</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['total'], 2) }}</span></div>
             @else
-                <div class="row"><span>Subtotal:</span><span>Rs. {{ number_format($payload['receipt']['subtotal'], 2) }}</span></div>
+                <div class="row"><span>Subtotal:</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['subtotal'], 2) }}</span></div>
                 @if($payload['receipt']['discount'] > 0)
                     <div class="row">
                         <span>{{ $payload['receipt']['coupon_code'] ? 'Coupon ('.$payload['receipt']['coupon_code'].'):' : 'Discount:' }}</span>
-                        <span>- Rs. {{ number_format($payload['receipt']['discount'], 2) }}</span>
+                        <span>- {{ $currencySymbol }} {{ number_format($payload['receipt']['discount'], 2) }}</span>
                     </div>
                 @endif
-                <div class="row total"><span>Total:</span><span>Rs. {{ number_format($payload['receipt']['total'], 2) }}</span></div>
+                <div class="row total"><span>Total:</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['total'], 2) }}</span></div>
             @endif
 
             <div class="row"><span>Payment:</span><span>{{ $payload['receipt']['payment_label'] }}</span></div>

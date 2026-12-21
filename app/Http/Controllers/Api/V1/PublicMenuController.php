@@ -46,6 +46,8 @@ class PublicMenuController extends ApiController
                 'type' => $business->type,
                 'logo_path' => $business->logo_path,
                 'timezone' => $business->timezone,
+                'currency' => $business->currency ?: 'INR',
+                'currency_symbol' => $business->currencySymbol(),
             ],
             'context' => $context,
             'categories' => MenuCategoryResource::collection($categories),

@@ -211,7 +211,7 @@
                 },
 
                 money(value) {
-                    return 'Rs. ' + Number(value || 0).toFixed(2);
+                    return this.data.business.currency_symbol + ' ' + Number(value || 0).toFixed(2);
                 },
 
                 stepIndex(status) {

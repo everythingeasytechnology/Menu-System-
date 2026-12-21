@@ -476,6 +476,8 @@ class CustomerScannerApiTest extends TestCase
     {
         $this->business->update([
             'name' => 'Customer QR Cafe',
+            'currency' => 'USD',
+            'currency_symbol' => '$',
             'address' => 'MG Road',
             'pincode' => '560001',
             'gst_number' => 'GST1234567',
@@ -503,6 +505,7 @@ class CustomerScannerApiTest extends TestCase
 
         $this->get($this->relativePathFromUrl($links['track_url']))
             ->assertOk()
+            ->assertViewHas('payload', fn ($payload) => $payload['business']['currency_symbol'] === '$')
             ->assertSee('Track Order')
             ->assertSee('Customer QR Cafe')
             ->assertSee('Tracking Guest');
@@ -512,13 +515,22 @@ class CustomerScannerApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.receipt.email', 'tracking@example.com')
             ->assertJsonPath('data.receipt.note', 'No onions')
+            ->assertJsonPath('data.business.currency', 'USD')
+            ->assertJsonPath('data.business.currency_symbol', '$')
             ->assertJsonPath('data.business.gst_enabled', true);
 
         $this->get($this->relativePathFromUrl($links['bill_url']))
             ->assertOk()
             ->assertSee('GST Bill Summary')
             ->assertSee('GSTIN: GST1234567')
-            ->assertSee('Tracking Guest');
+            ->assertSee('Tracking Guest')
+            ->assertSee('$ 360.00')
+            ->assertDontSee('Rs. ');
+
+        $this->get($this->relativePathFromUrl($links['bill_print_url']))
+            ->assertOk()
+            ->assertSee('$ 360.00')
+            ->assertDontSee('Rs. ');
     }
 
     public function test_customer_bill_page_hides_gst_summary_when_gst_is_disabled(): void
@@ -547,6 +559,7 @@ class CustomerScannerApiTest extends TestCase
         $this->get($this->relativePathFromUrl($links['bill_url']))
             ->assertOk()
             ->assertSee('Bill Summary')
+            ->assertSee('₹ 180.00')
             ->assertDontSee('GST Bill Summary')
             ->assertDontSee('Total after GST');
     }

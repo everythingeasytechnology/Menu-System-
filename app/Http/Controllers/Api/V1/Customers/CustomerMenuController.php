@@ -255,6 +255,8 @@ class CustomerMenuController extends ApiController
             'city' => $business->city,
             'state' => $business->state,
             'country' => $business->country,
+            'currency' => $business->currency ?: 'INR',
+            'currency_symbol' => $business->currencySymbol(),
             'logo_url' => $this->assetUrl($business->logo_path),
             'timezone' => $business->timezone,
             'gst_enabled' => (bool) $business->gst_enabled,
