@@ -119,9 +119,10 @@ class OrderOperationsController extends Controller
 
         $data = $request->validate([
             'status' => ['required', 'string', Rule::in(Order::STATUSES)],
+            'amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $updatedOrder = $this->orderService->updateStatus($order, $data['status'], $request->user());
+        $updatedOrder = $this->orderService->updateStatus($order, $data['status'], $request->user(), isset($data['amount']) ? (float) $data['amount'] : null);
 
         return response()->json([
             'success' => true,

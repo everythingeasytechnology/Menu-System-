@@ -290,12 +290,20 @@
 
                         <div class="mt-2 grid grid-cols-[minmax(0,1fr)_100px] gap-2">
                             <label class="block">
-                                <span class="mb-1 block text-[10px] font-black uppercase tracking-[0.18em] text-muted">Amount</span>
-                                <input type="number" min="0" step="0.01" x-model.number="paymentForm.amount" class="h-9 w-full rounded-lg border border-border bg-card-tint px-3 text-sm font-black text-ink outline-none focus:border-orange">
+                                <span class="mb-1 block text-[10px] font-black uppercase tracking-[0.18em] text-muted">Final payment amount</span>
+                                <input type="number" min="0" step="0.01" x-model.number="paymentForm.amount" @input="paymentAmountEdited = true" class="h-9 w-full rounded-lg border border-border bg-card-tint px-3 text-sm font-black text-ink outline-none focus:border-orange">
                             </label>
 
                             <button type="button" @click="markCashPaid()" :disabled="isUpdatingPayment" class="self-end rounded-lg bg-success/10 py-2 text-xs font-black text-success transition hover:bg-success/20 disabled:opacity-50">Cash Paid</button>
                         </div>
+
+                        <template x-if="paymentAmountEdited && paymentForm.amount !== '' && paymentForm.amount !== null && Number(paymentForm.amount) >= 0 && Number(paymentForm.amount) < Number(selectedOrder.rawTotal)">
+                            <div class="mt-2 rounded-lg bg-success/10 px-3 py-2 text-xs font-bold text-success">
+                                <div class="flex justify-between gap-2"><span>Additional discount</span><span x-text="moneyValue(Number(selectedOrder.rawTotal) - Number(paymentForm.amount))"></span></div>
+                                <div class="mt-1 flex justify-between gap-2"><span>Final payable</span><span x-text="moneyValue(paymentForm.amount)"></span></div>
+                                <p class="mt-1 font-semibold">Saved when payment is marked paid or order is completed.</p>
+                            </div>
+                        </template>
 
                         <template x-if="paymentError">
                             <p class="mt-2 rounded-lg border border-danger/10 bg-danger/5 px-3 py-1.5 text-xs font-bold text-danger" x-text="paymentError"></p>
@@ -492,6 +500,7 @@
             isAddItemModalOpen: false,
             addItemError: '',
             paymentError: '',
+            paymentAmountEdited: false,
             paymentForm: {
                 status: 'unpaid',
                 method: 'cash',
@@ -798,6 +807,7 @@
                 this.paymentForm.status = order.paymentStatus || 'unpaid';
                 this.paymentForm.method = order.paymentMethod || 'cash';
                 this.paymentForm.amount = Number(order.rawTotal || 0);
+                this.paymentAmountEdited = false;
                 this.paymentForm.transactionId = '';
                 this.paymentError = '';
             },
@@ -848,6 +858,16 @@
             },
 
             async updateOrderStatus(orderId, status) {
+                const data = { status };
+                if (status === 'completed' && this.selectedOrderId === orderId && this.paymentAmountEdited) {
+                    const amount = Number(this.paymentForm.amount);
+                    if (this.paymentForm.amount === '' || this.paymentForm.amount === null || !Number.isFinite(amount) || amount < 0) {
+                        this.paymentError = 'Enter a valid payment amount.';
+                        return;
+                    }
+                    data.amount = amount;
+                }
+
                 const response = await fetch(`/orders/${orderId}/status`, {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -856,7 +876,7 @@
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': config.csrf
                     },
-                    body: JSON.stringify({ status })
+                    body: JSON.stringify(data)
                 });
 
                 const payload = await response.json();
@@ -909,7 +929,6 @@
             async markCashPaid() {
                 this.paymentForm.status = 'paid';
                 this.paymentForm.method = 'cash';
-                this.paymentForm.amount = Number(this.selectedOrder?.rawTotal || this.paymentForm.amount || 0);
                 await this.updatePayment();
             },
 
@@ -917,9 +936,9 @@
                 if (!this.selectedOrder) return;
 
                 this.paymentError = '';
-                const amount = Number(this.paymentForm.amount || 0);
-                if (amount < 0) {
-                    this.paymentError = 'Amount cannot be negative.';
+                const amount = Number(this.paymentForm.amount);
+                if (this.paymentForm.amount === '' || this.paymentForm.amount === null || !Number.isFinite(amount) || amount < 0) {
+                    this.paymentError = 'Enter a valid payment amount.';
                     return;
                 }
 
@@ -1036,6 +1055,9 @@
                     this.orders = nextOrders;
                     if (this.selectedOrderId && !this.orders.some((order) => order.id === this.selectedOrderId)) {
                         this.selectedOrderId = this.orders[0]?.id || null;
+                        this.syncPaymentForm();
+                    } else if (!this.paymentAmountEdited && this.selectedOrder) {
+                        this.paymentForm.amount = Number(this.selectedOrder.rawTotal || 0);
                     }
                 } catch (error) {
                     // Keep the most recent successful order snapshot on network failures.

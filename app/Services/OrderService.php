@@ -102,9 +102,10 @@ class OrderService
         });
     }
 
-    public function updateStatus(Order $order, string $status, ?User $user = null): Order
+    public function updateStatus(Order $order, string $status, ?User $user = null, ?float $settlementAmount = null): Order
     {
-        return DB::transaction(function () use ($order, $status, $user) {
+        return DB::transaction(function () use ($order, $status, $user, $settlementAmount) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             $oldStatus = $order->order_status;
             $order->update(['order_status' => $status]);
             $itemStatus = $this->itemStatusForOrderStatus($status);
@@ -120,6 +121,9 @@ class OrderService
             $this->recalculateOrderAmounts($order);
 
             if ($status === 'completed') {
+                if ($settlementAmount !== null) {
+                    $this->applySettlementDiscount($order, $settlementAmount);
+                }
                 $this->markOrderAsPaid($order);
             }
 
@@ -170,9 +174,7 @@ class OrderService
 
             $subtotal = round((float) $order->subtotal + $addedSubtotal, 2);
             $tax = round((float) $order->tax + $addedTax, 2);
-            $discount = $order->coupon
-                ? $this->couponService->discountFor($order->coupon, $subtotal)
-                : min((float) $order->discount, $subtotal);
+            $discount = $this->recalculatedDiscount($order, $subtotal, $tax);
             $total = round(max(0, $subtotal + $tax - $discount), 2);
 
             $order->update([
@@ -285,9 +287,7 @@ class OrderService
 
         $subtotal = round((float) $activeItems->sum(fn (OrderItem $item) => (float) $item->price * (int) $item->quantity), 2);
         $tax = round((float) $activeItems->sum(fn (OrderItem $item) => (float) $item->tax), 2);
-        $discount = $order->coupon
-            ? $this->couponService->discountFor($order->coupon, $subtotal)
-            : min((float) $order->discount, $subtotal);
+        $discount = $this->recalculatedDiscount($order, $subtotal, $tax);
         $total = round(max(0, $subtotal + $tax - $discount), 2);
 
         $order->update([
@@ -304,13 +304,42 @@ class OrderService
         }
     }
 
+    private function recalculatedDiscount(Order $order, float $subtotal, float $tax): float
+    {
+        $previousCouponDiscount = $order->coupon
+            ? $this->couponService->discountFor($order->coupon, (float) $order->subtotal)
+            : 0.0;
+        $manualDiscount = max(0, (float) $order->discount - $previousCouponDiscount);
+        $couponDiscount = $order->coupon
+            ? $this->couponService->discountFor($order->coupon, $subtotal)
+            : 0.0;
+
+        return round(min($subtotal + $tax, $couponDiscount + $manualDiscount), 2);
+    }
+
+    private function applySettlementDiscount(Order $order, float $amount): void
+    {
+        $difference = round((float) $order->total - $amount, 2);
+
+        if ($difference > 0) {
+            $order->update([
+                'discount' => round((float) $order->discount + $difference, 2),
+                'total' => round($amount, 2),
+            ]);
+        }
+    }
+
     public function updatePayment(Order $order, array $data, ?User $user = null): Order
     {
         return DB::transaction(function () use ($order, $data, $user) {
-            $order = $order->fresh(['payments']);
+            $order = Order::with('payments')->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $paymentStatus = $data['payment_status'];
             $method = $data['payment_method'] ?? $order->payments()->latest()->value('payment_method') ?? 'cash';
             $amount = round((float) ($data['amount'] ?? $order->total), 2);
+
+            if ($paymentStatus === 'paid') {
+                $this->applySettlementDiscount($order, $amount);
+            }
 
             if ($paymentStatus === 'unpaid') {
                 $order->update(['payment_status' => 'unpaid']);
