@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Business;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Services\OwnerDashboardService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
@@ -20,7 +23,25 @@ class ReportController extends Controller
         $business = $this->dashboardService->businessFor($request->user());
 
         [$from, $to, $period] = $this->resolvePeriod($request);
+        $requestedTab = $request->input('tab', 'sales');
+        $activeTab = in_array($requestedTab, ['sales', 'orders', 'items'], true) ? $requestedTab : 'sales';
+        $pageData = compact('business', 'period', 'activeTab');
 
+        try {
+            return view('reports', [
+                ...$pageData,
+                ...$this->reportData($business, $from, $to, $period),
+                'reportError' => false,
+            ]);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->view('reports', [...$pageData, 'reportError' => true], 503);
+        }
+    }
+
+    private function reportData(Business $business, Carbon $from, Carbon $to, string $period): array
+    {
         $ordersInRange = Order::where('business_id', $business->id)
             ->whereDate('created_at', '>=', $from)
             ->whereDate('created_at', '<=', $to);
@@ -67,9 +88,11 @@ class ReportController extends Controller
         $detailedTransactions = (clone $ordersInRange)
             ->with(['items', 'payments', 'restaurantTable', 'room', 'servicePoint'])
             ->latest()
-            ->limit(25)
-            ->get()
-            ->map(function (Order $order) {
+            ->orderByDesc('id')
+            ->paginate(25, ['*'], 'ledger_page')
+            ->withQueryString()
+            ->appends(['period' => $period, 'tab' => 'sales'])
+            ->through(function (Order $order) {
                 $payment = $order->payments->sortByDesc('created_at')->first();
 
                 return [
@@ -109,9 +132,11 @@ class ReportController extends Controller
             ->where('order_status', 'cancelled')
             ->with(['items', 'restaurantTable', 'room', 'servicePoint'])
             ->latest()
-            ->limit(25)
-            ->get()
-            ->map(fn (Order $order) => [
+            ->orderByDesc('id')
+            ->paginate(25, ['*'], 'cancelled_page')
+            ->withQueryString()
+            ->appends(['period' => $period, 'tab' => 'orders'])
+            ->through(fn (Order $order) => [
                 'order_number' => $order->order_number,
                 'display_id' => $order->compactNumber(),
                 'date' => $order->created_at?->format('Y-m-d H:i'),
@@ -138,9 +163,7 @@ class ReportController extends Controller
                 'revenue' => (float) $row->revenue,
             ]);
 
-        return view('reports', [
-            'business' => $business,
-            'period' => $period,
+        return [
             'salesSummary' => $salesSummary,
             'paymentBreakdown' => $paymentBreakdown,
             'salesTrends' => $salesTrends,
@@ -149,7 +172,7 @@ class ReportController extends Controller
             'channelBreakdown' => $channelBreakdown,
             'cancelledOrdersList' => $cancelledOrdersList,
             'topItems' => $topItems,
-        ]);
+        ];
     }
 
     /**

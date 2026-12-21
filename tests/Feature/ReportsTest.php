@@ -155,4 +155,49 @@ class ReportsTest extends TestCase
         $response->assertOk();
         $response->assertSee('₹ 0.00');
     }
+
+    public function test_report_pagination_preserves_totals_period_and_selected_tab(): void
+    {
+        $this->business->update(['currency' => 'EUR', 'currency_symbol' => '€']);
+
+        foreach (range(1, 26) as $number) {
+            Order::create([
+                'business_id' => $this->business->id,
+                'order_number' => 'ORD-REPORT-SALE-'.$number,
+                'order_type' => 'dine_in',
+                'subtotal' => 100,
+                'total' => 100,
+                'payment_status' => 'paid',
+                'order_status' => 'completed',
+            ]);
+            Order::create([
+                'business_id' => $this->business->id,
+                'order_number' => 'ORD-REPORT-CANCEL-'.$number,
+                'order_type' => 'takeaway',
+                'subtotal' => 50,
+                'total' => 50,
+                'payment_status' => 'unpaid',
+                'order_status' => 'cancelled',
+            ]);
+        }
+
+        $this->get('/reports?period=today&tab=sales&ledger_page=3')
+            ->assertOk()
+            ->assertViewHas('activeTab', 'sales')
+            ->assertViewHas('period', 'today')
+            ->assertViewHas('salesSummary', [
+                'total_revenue' => 2600.0,
+                'total_orders' => 52,
+                'avg_order_value' => 100.0,
+            ])
+            ->assertViewHas('detailedTransactions', fn ($paginator) => $paginator->total() === 52 && $paginator->count() === 2)
+            ->assertSee('€ 2,600.00')
+            ->assertSee('Showing 51–52 of 52');
+
+        $this->get('/reports?period=today&tab=orders&cancelled_page=2')
+            ->assertOk()
+            ->assertViewHas('activeTab', 'orders')
+            ->assertViewHas('cancelledOrdersList', fn ($paginator) => $paginator->total() === 26 && $paginator->count() === 1)
+            ->assertSee('Showing 26–26 of 26');
+    }
 }
