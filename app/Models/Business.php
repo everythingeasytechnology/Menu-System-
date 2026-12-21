@@ -48,6 +48,16 @@ class Business extends Model
         'sgst' => 'float',
     ];
 
+    public function currencySymbol(): string
+    {
+        return $this->currency_symbol ?: ($this->currency && $this->currency !== 'INR' ? $this->currency : '₹');
+    }
+
+    public function formatMoney(float $amount): string
+    {
+        return $this->currencySymbol().' '.number_format($amount, 2);
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_user_id');

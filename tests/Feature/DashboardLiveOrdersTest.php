@@ -49,8 +49,26 @@ class DashboardLiveOrdersTest extends TestCase
         $response->assertSee('Dashboard');
         $response->assertSee('Dashboard Cafe');
         $response->assertSee('ORD-WEB-1001');
-        $response->assertSee('Rs. 252.00');
+        $response->assertSee('₹ 252.00');
         $response->assertSee('Veg Burger');
+    }
+
+    public function test_dashboard_and_live_feed_use_the_business_currency_symbol(): void
+    {
+        $this->business->update(['currency' => 'EUR', 'currency_symbol' => '€']);
+        $this->createOrder(['total' => 252]);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('€ 252.00')
+            ->assertDontSee('Rs. 252.00');
+
+        $this->getJson('/orders/live-feed?active_only=1')
+            ->assertOk()
+            ->assertJsonPath('orders.0.amount', '€ 252.00')
+            ->assertJsonPath('orders.0.subtotal', '€ 240.00')
+            ->assertJsonPath('orders.0.tax', '€ 12.00')
+            ->assertJsonPath('orders.0.discount', '€ 0.00');
     }
 
     public function test_live_orders_page_uses_real_order_database_data(): void

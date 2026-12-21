@@ -13,13 +13,13 @@
         ],
         [
             'label' => "Today's Sales",
-            'value' => 'Rs. '.number_format($stats['sales'], 2),
+            'value' => $business->formatMoney($stats['sales']),
             'box' => 'bg-teal/10 text-teal',
-            'icon' => '<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.75v14.5M8.5 15.25a3.5 3.5 0 0 0 3.5 2.25c2.1 0 3.5-1.05 3.5-2.6 0-1.7-1.35-2.3-3.5-2.9-2.2-.6-3.5-1.25-3.5-3 0-1.45 1.4-2.5 3.5-2.5 1.55 0 2.75.62 3.35 1.75" /></svg>',
+            'icon' => '<span class="text-sm font-black">'.e($business->currencySymbol()).'</span>',
         ],
         [
             'label' => 'Avg Order Value',
-            'value' => 'Rs. '.number_format($stats['average_order'], 2),
+            'value' => $business->formatMoney($stats['average_order']),
             'box' => 'bg-violet-100 text-violet-600',
             'icon' => '<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h13.5v9.5H5.25v-9.5Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 6h7M8.5 12h4.5" /></svg>',
         ],
@@ -259,7 +259,7 @@
                                     <span class="mt-0.5 block text-xs font-semibold text-muted">{{ $item['quantity'] }} sold</span>
                                 </span>
                             </div>
-                            <span class="shrink-0 text-xs font-black text-ink">Rs. {{ number_format($item['revenue'], 2) }}</span>
+                            <span class="shrink-0 text-xs font-black text-ink">{{ $business->formatMoney($item['revenue']) }}</span>
                         </div>
                     @empty
                         <div class="rounded-lg border border-dashed border-border bg-card-tint px-4 py-6 text-center">

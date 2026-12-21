@@ -138,7 +138,7 @@ class OwnerDashboardService
 
     public function ordersFor(Business $business, int $limit = 50, bool $activeOnly = false): Collection
     {
-        return Order::with(['items', 'payments', 'restaurantTable', 'room', 'servicePoint', 'user', 'coupon'])
+        return Order::with(['business', 'items', 'payments', 'restaurantTable', 'room', 'servicePoint', 'user', 'coupon'])
             ->where('business_id', $business->id)
             ->when($activeOnly, fn ($query) => $query->live())
             ->latest()
@@ -148,7 +148,9 @@ class OwnerDashboardService
 
     public function formatOrder(Order $order): array
     {
-        $order->loadMissing(['items', 'payments', 'restaurantTable', 'room', 'servicePoint', 'user', 'coupon']);
+        $order->loadMissing(['business', 'items', 'payments', 'restaurantTable', 'room', 'servicePoint', 'user', 'coupon']);
+
+        $business = $order->business ?? new Business;
 
         $payment = $order->payments->sortByDesc('created_at')->first();
         $method = $payment?->payment_method;
@@ -192,10 +194,10 @@ class OwnerDashboardService
             'customer' => $order->customer_name ?: 'Walk-in Customer',
             'phone' => $order->customer_phone ?: 'N/A',
             'email' => $order->customer_email ?: $order->user?->email,
-            'amount' => 'Rs. '.number_format((float) $order->total, 2),
-            'subtotal' => 'Rs. '.number_format((float) $order->subtotal, 2),
-            'tax' => 'Rs. '.number_format((float) $order->tax, 2),
-            'discount' => 'Rs. '.number_format((float) $order->discount, 2),
+            'amount' => $business->formatMoney((float) $order->total),
+            'subtotal' => $business->formatMoney((float) $order->subtotal),
+            'tax' => $business->formatMoney((float) $order->tax),
+            'discount' => $business->formatMoney((float) $order->discount),
             'rawSubtotal' => (float) $order->subtotal,
             'rawTax' => (float) $order->tax,
             'rawDiscount' => (float) $order->discount,
