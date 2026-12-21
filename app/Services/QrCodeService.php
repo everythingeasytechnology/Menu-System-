@@ -20,6 +20,10 @@ class QrCodeService
 
     private const QR_SIZE = 512;
 
+    public const CARD_WIDTH = 1100;
+
+    public const CARD_HEIGHT = 1560;
+
     public function png(string $data): string
     {
         if (class_exists(Builder::class) && class_exists(PngWriter::class)) {
@@ -82,6 +86,79 @@ class QrCodeService
         imagedestroy($canvas);
 
         return $png;
+    }
+
+    public function scannerCardPng(string $data, string $businessName, string $pointName): string
+    {
+        $qr = imagecreatefromstring($this->scannerPng($data, logoPath: public_path('images/smart-menu-logo.png')));
+        $card = imagecreatetruecolor(self::CARD_WIDTH, self::CARD_HEIGHT);
+        imageresolution($card, 300, 300);
+
+        $white = imagecolorallocate($card, 255, 255, 255);
+        $teal = imagecolorallocate($card, 0, 101, 104);
+        $darkTeal = imagecolorallocate($card, 7, 63, 67);
+        $orange = imagecolorallocate($card, 237, 121, 0);
+        $font = base_path('vendor/endroid/qr-code/assets/open_sans.ttf');
+
+        imagefill($card, 0, 0, $white);
+        imagesetthickness($card, 5);
+        imagerectangle($card, 8, 8, self::CARD_WIDTH - 9, self::CARD_HEIGHT - 9, $teal);
+        imagefilledrectangle($card, 8, 8, self::CARD_WIDTH - 9, 24, $orange);
+
+        $brandSize = 72;
+        $smartWidth = $this->textWidth('Smart ', $font, $brandSize);
+        $menuWidth = $this->textWidth('Menu', $font, $brandSize);
+        $brandX = (int) ((self::CARD_WIDTH - $smartWidth - $menuWidth) / 2);
+        imagettftext($card, $brandSize, 0, $brandX, 153, $darkTeal, $font, 'Smart');
+        imagettftext($card, $brandSize, 0, $brandX + $smartWidth, 153, $orange, $font, 'Menu');
+        imagettftext($card, $brandSize, 0, $brandX + 2, 153, $darkTeal, $font, 'Smart');
+        imagettftext($card, $brandSize, 0, $brandX + $smartWidth + 2, 153, $orange, $font, 'Menu');
+
+        $this->centeredCardText($card, 'Powered by EverythingEasy', 30, 207, $darkTeal, $font);
+        $this->centeredCardText($card, $businessName, 32, 257, $darkTeal, $font);
+
+        // The teal heading and footer match the printable Smart Menu cards.
+        imagefilledrectangle($card, 112, 286, 988, 380, $teal);
+        imagefilledellipse($card, 112, 333, 94, 94, $teal);
+        imagefilledellipse($card, 988, 333, 94, 94, $teal);
+        $this->centeredCardText($card, 'Scan to Order', 45, 352, $white, $font);
+
+        imagerectangle($card, 155, 406, 945, 1196, $teal);
+        imagecopyresized($card, $qr, 165, 416, 0, 0, 770, 770, imagesx($qr), imagesy($qr));
+        $this->centeredCardText($card, 'View the menu · Place your order', 28, 1255, $darkTeal, $font);
+
+        imagefilledrectangle($card, 62, 1308, 1038, 1498, $darkTeal);
+        imagefilledrectangle($card, 62, 1308, 1038, 1320, $orange);
+        $this->centeredCardText($card, $pointName, 52, 1435, $white, $font);
+
+        ob_start();
+        imagepng($card);
+        $png = (string) ob_get_clean();
+
+        imagedestroy($qr);
+        imagedestroy($card);
+
+        return $png;
+    }
+
+    private function centeredCardText(\GdImage $image, string $text, int $size, int $baseline, int $color, string $font): void
+    {
+        $width = $this->textWidth($text, $font, $size);
+        if ($width > 900) {
+            $size = max(1, (int) floor($size * 900 / $width));
+            $width = $this->textWidth($text, $font, $size);
+        }
+
+        $x = (int) ((self::CARD_WIDTH - $width) / 2);
+        imagettftext($image, $size, 0, $x, $baseline, $color, $font, $text);
+        imagettftext($image, $size, 0, $x + 1, $baseline, $color, $font, $text);
+    }
+
+    private function textWidth(string $text, string $font, int $size): int
+    {
+        $bounds = imagettfbbox($size, 0, $font, $text);
+
+        return abs($bounds[2] - $bounds[0]);
     }
 
     public function svg(string $data): string

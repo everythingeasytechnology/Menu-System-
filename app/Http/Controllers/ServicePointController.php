@@ -179,7 +179,7 @@ class ServicePointController extends Controller
         $point = $this->pointForBusiness((int) $id, $business);
         $this->ensurePointReady($point, $business);
 
-        $png = $this->qrCodeService->scannerPng($this->scanUrl($point));
+        $png = $this->qrCodeService->scannerCardPng($this->scanUrl($point), $business->name, $point->name);
         $filename = Str::slug($point->code.'-'.$point->name).'-scanner.png';
 
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';

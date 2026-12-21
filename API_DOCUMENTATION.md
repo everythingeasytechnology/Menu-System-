@@ -480,7 +480,7 @@ Download scanner:
 
 `GET /service-points/{id}/scanner`
 
-Returns a PNG QR code file with `Content-Disposition: attachment`. The QR encodes the service point `scan_url`, which uses the value of `service_points.code`.
+Returns a branded 1100 × 1560 PNG scanner card with `Content-Disposition: attachment`, including the business name, service point name, and Smart Menu logo. The QR encodes the service point `scan_url`, which uses the value of `service_points.code`.
 
 ## Categories
 

@@ -47,9 +47,9 @@ class ServicePointApiTest extends ApiTestCase
             ->assertHeader('Content-Type', 'image/png');
 
         $this->assertStringStartsWith("\x89PNG\r\n\x1A\n", $download->getContent());
-        $this->assertSame([640, 640], array_slice(getimagesizefromstring($download->getContent()), 0, 2));
+        $this->assertSame([1100, 1560], array_slice(getimagesizefromstring($download->getContent()), 0, 2));
         $this->assertStringContainsString('scanner.png', $download->headers->get('Content-Disposition'));
-        $this->assertSame(app(\App\Services\QrCodeService::class)->scannerPng($response->json('data.scan_url')), $download->getContent());
+        $this->assertSame(app(\App\Services\QrCodeService::class)->scannerCardPng($response->json('data.scan_url'), $business->name, 'Table 7'), $download->getContent());
     }
 
     public function test_service_point_scan_url_can_point_to_react_customer_menu(): void

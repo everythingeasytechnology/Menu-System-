@@ -137,7 +137,9 @@ class ServicePointTest extends TestCase
 
         $download->assertOk();
         $this->assertStringContainsString('attachment', $download->headers->get('Content-Disposition'));
-        $this->assertSame(app(\App\Services\QrCodeService::class)->scannerPng($scanUrl), $download->getContent());
+        $this->assertSame([1100, 1560], array_slice(getimagesizefromstring($download->getContent()), 0, 2));
+        $this->assertSame(app(\App\Services\QrCodeService::class)->scannerCardPng($scanUrl, $this->business->name, $point->name), $download->getContent());
+        $this->assertSame($response->getContent(), $download->getContent());
     }
 
     public function test_scanner_print_sheets_are_paginated_and_scoped_to_active_business_points(): void

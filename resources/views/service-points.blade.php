@@ -407,7 +407,7 @@
                 </div>
 
                 <div class="space-y-4 p-5">
-                    <div class="mx-auto flex h-56 w-56 items-center justify-center rounded-2xl border border-border bg-white p-4 shadow-xs">
+                    <div class="mx-auto flex h-72 w-52 items-center justify-center rounded-2xl border border-border bg-white p-2 shadow-xs">
                         <img :src="selectedTable.scanner_url" :alt="`${selectedTable.name} QR scanner`" class="h-full w-full object-contain">
                     </div>
 

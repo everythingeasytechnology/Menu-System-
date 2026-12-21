@@ -117,7 +117,7 @@ class ServicePointController extends ApiController
 
     public function downloadScanner(Request $request, ServicePoint $servicePoint): Response
     {
-        $png = $this->qrCodeService->scannerPng($this->scanUrl($servicePoint));
+        $png = $this->qrCodeService->scannerCardPng($this->scanUrl($servicePoint), $servicePoint->business?->name ?? 'Smart Menu', $servicePoint->name);
         $filename = Str::slug($servicePoint->code.'-'.$servicePoint->name).'-scanner.png';
 
         return response($png, 200, [
