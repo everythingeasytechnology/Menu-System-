@@ -116,6 +116,7 @@ class CustomerOrderExperienceService
             ? round($totalTaxRate > 0 ? $tax * ($sgstRate / $totalTaxRate) : $tax / 2, 2)
             : 0.0;
 
+        $orderItems = $order->items->keyBy('id');
         $items = collect($formattedOrder['items'] ?? [])->map(function (array $item) use ($hasGst) {
             $lineSubtotal = (float) ($item['lineSubtotal'] ?? 0);
             $itemDiscount = (float) ($item['discount'] ?? 0);
@@ -123,6 +124,7 @@ class CustomerOrderExperienceService
             $lineTotal = (float) ($item['total'] ?? ($lineSubtotal + $itemTax - $itemDiscount));
 
             return [
+                'id' => $item['id'],
                 'name' => $item['displayName'] ?? $item['name'] ?? 'Item',
                 'quantity' => (int) ($item['qty'] ?? 0),
                 'unit_price' => (float) ($item['unitPrice'] ?? 0),
@@ -132,6 +134,25 @@ class CustomerOrderExperienceService
                 'line_total' => $hasGst ? $lineTotal : round(max(0, $lineSubtotal - $itemDiscount), 2),
                 'special_instructions' => $item['specialInstructions'] ?? null,
             ];
+        })->groupBy(function (array $item) use ($orderItems) {
+            $orderItem = $orderItems->get($item['id']);
+
+            return json_encode([
+                $orderItem->menu_item_id,
+                $orderItem->menu_item_variant_id,
+                $item['name'],
+                $item['unit_price'],
+                $item['special_instructions'],
+            ], JSON_THROW_ON_ERROR);
+        })->map(function ($lines) {
+            $item = $lines->first();
+            $item['quantity'] = $lines->sum('quantity');
+
+            foreach (['line_subtotal', 'discount', 'tax', 'line_total'] as $field) {
+                $item[$field] = round($lines->sum($field), 2);
+            }
+
+            return $item;
         })->values()->all();
 
         return [

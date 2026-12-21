@@ -115,7 +115,7 @@
                         <span class="text-right">Total</span>
                     </div>
                     <div class="divide-y divide-border">
-                        <template x-for="item in data.receipt.items" :key="`${item.name}-${item.quantity}`">
+                        <template x-for="item in data.receipt.items" :key="item.id">
                             <div class="grid grid-cols-[minmax(0,1fr)_92px_96px] gap-2 px-3 py-3">
                                 <div class="min-w-0">
                                     <p class="truncate text-sm font-black text-ink" x-text="item.name"></p>
