@@ -61,10 +61,7 @@ class PublicServicePointOrderApiTest extends ApiTestCase
             ->assertJsonMissing(['order_number' => 'ORD-SP-100']);
 
         $this->getJson('/api/v1/service-points/code/sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx/active-orders')
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $active->id)
-            ->assertJsonMissing(['order_number' => 'ORD-SP-100']);
+            ->assertNotFound();
     }
 
     public function test_unknown_service_point_code_returns_not_found_for_active_orders(): void

@@ -12,7 +12,6 @@ class PublicServicePointController extends ApiController
     {
         $servicePoint = ServicePoint::query()
             ->where('code', $code)
-            ->orWhere('qr_identifier', $code)
             ->first();
 
         if (! $servicePoint) {

@@ -46,7 +46,6 @@ class BusinessLocationController extends ApiController
         $servicePoint = ServicePoint::query()
             ->with('business:id,latitude,longitude')
             ->where('code', $code)
-            ->orWhere('qr_identifier', $code)
             ->first();
 
         if (! $servicePoint || ! $servicePoint->business) {

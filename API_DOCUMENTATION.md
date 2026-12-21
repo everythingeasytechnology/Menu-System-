@@ -103,7 +103,7 @@ The bearer token determines which business is updated; do not send a business ID
 
 Auth required: No
 
-Pass a service-point/table code such as `SP-EBWIKAIG` or a service point QR identifier such as `sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx`. The API resolves its business and returns only the saved coordinates.
+Pass the value of `service_points.code`, such as `SP-EBWIKAIG`. The API resolves its business and returns only the saved coordinates.
 
 ```json
 {
@@ -122,7 +122,7 @@ Pass a service-point/table code such as `SP-EBWIKAIG` or a service point QR iden
 
 Auth required: No
 
-Returns every active (`preparing`, `ready`, or `served`) order for a code such as `SP-EBWIKAIG` or a QR identifier such as `sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx`. Completed and cancelled orders are excluded. `customer_name`, `customer_email`, and `customer_phone` are always included and return `null` when the customer did not provide them.
+Returns every active (`preparing`, `ready`, or `served`) order for a value of `service_points.code`, such as `SP-EBWIKAIG`. Completed and cancelled orders are excluded. `customer_name`, `customer_email`, and `customer_phone` are always included and return `null` when the customer did not provide them.
 
 ```json
 {
