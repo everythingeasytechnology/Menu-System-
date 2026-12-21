@@ -103,7 +103,7 @@ The bearer token determines which business is updated; do not send a business ID
 
 Auth required: No
 
-Pass a service-point/table code such as `SP-EBWIKAIG`. The API resolves its business and returns only the saved coordinates.
+Pass a service-point/table code such as `SP-EBWIKAIG` or a service point QR identifier such as `sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx`. The API resolves its business and returns only the saved coordinates.
 
 ```json
 {

@@ -42,7 +42,7 @@ class BusinessLocationApiTest extends ApiTestCase
         ServicePoint::create([
             'business_id' => $business->id,
             'code' => 'SP-EBWIKAIG',
-            'qr_identifier' => 'qr-location-test',
+            'qr_identifier' => 'sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx',
             'name' => 'Table 1',
             'seats' => 4,
             'category' => 'Main Hall',
@@ -56,6 +56,12 @@ class BusinessLocationApiTest extends ApiTestCase
             ->assertJsonPath('data.latitude', '28.4143580')
             ->assertJsonPath('data.longitude', '76.9801300')
             ->assertJsonMissing(['code' => 'SP-EBWIKAIG']);
+
+        $this->getJson('/api/v1/service-points/code/sp_j1lx9eefpax2tpl4kkzyrhp79p7i1rdx/business-location')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.latitude', '28.4143580')
+            ->assertJsonPath('data.longitude', '76.9801300');
     }
 
     public function test_unknown_service_point_code_returns_not_found(): void
