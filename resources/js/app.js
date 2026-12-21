@@ -20,7 +20,7 @@ window.orderHistoryPage = function (config = {}) {
         },
 
         money(value) {
-            return 'Rs. ' + Number(value || 0).toFixed(2);
+            return config.currencySymbol + ' ' + Number(value || 0).toFixed(2);
         },
 
         statusClass(status) {
@@ -95,8 +95,8 @@ window.orderHistoryPage = function (config = {}) {
             const gst = this.gstSettings || {};
             const totals = this.receiptTotals(order);
             const items = this.receiptItems(order);
-            const money = (value) => 'Rs. ' + Number(value || 0).toFixed(2);
             const escape = (value) => this.escapeHtml(value);
+            const money = (value) => escape(this.money(value));
             const lines = [];
 
             if (gst.address) {

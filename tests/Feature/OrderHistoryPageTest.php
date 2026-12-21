@@ -120,7 +120,7 @@ class OrderHistoryPageTest extends TestCase
         $response->assertOk();
         $response->assertSee('ORD-HIST-MATCH');
         $response->assertSee('Table 12');
-        $response->assertSee('Rs. 550.00');
+        $response->assertSee('₹ 550.00');
         $response->assertDontSee('ORD-HIST-EXCLUDED');
     }
 

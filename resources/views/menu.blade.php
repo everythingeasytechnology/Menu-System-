@@ -5,7 +5,8 @@
 @section('content')
 <div class="space-y-8" x-data="menuManager({
     initialItems: {{ $items->toJson() }},
-    categories: {{ json_encode($categories) }}
+    categories: {{ json_encode($categories) }},
+    currencySymbol: @js($business->currencySymbol())
 })">
     <!-- Floating Success Toast -->
     @if(session('success'))
@@ -169,7 +170,13 @@
                             <template x-for="v in item.variants" :key="v.id">
                                 <div class="flex justify-between text-[11px] font-bold text-ink">
                                     <span class="text-slate-400 font-semibold" x-text="v.label"></span>
-                                    <span x-text="`₹${v.price}`"></span>
+                                    <span x-text="money(v.price)"></span>
+                                </div>
+                            </template>
+                            <template x-if="!item.variants.length">
+                                <div class="flex justify-between text-[11px] font-bold text-ink">
+                                    <span class="text-slate-400 font-semibold">Base price</span>
+                                    <span x-text="money(item.price)"></span>
                                 </div>
                             </template>
                         </div>
@@ -452,7 +459,7 @@
                 <!-- 3. Base Price & Sort Order -->
                 <div class="grid grid-cols-2 gap-3">
                     <div class="space-y-1">
-                        <label class="text-xs font-bold text-ink uppercase tracking-wider">Base Price (₹) <span class="text-danger">*</span></label>
+                        <label class="text-xs font-bold text-ink uppercase tracking-wider">Base Price ({{ $business->currencySymbol() }}) <span class="text-danger">*</span></label>
                         <input
                             type="number"
                             step="0.01"
@@ -515,7 +522,7 @@
 
                                 <!-- Portion Price -->
                                 <div class="w-32 space-y-1">
-                                    <label class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Price (₹)</label>
+                                    <label class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Price ({{ $business->currencySymbol() }})</label>
                                     <input 
                                         type="number" 
                                         step="0.01"
@@ -594,6 +601,10 @@ function menuManager(config) {
         removeImageFlag: '0',
         currentImagePath: '',
         presetImages: [],
+
+        money(value) {
+            return config.currencySymbol + ' ' + Number(value || 0).toFixed(2);
+        },
 
         selectCategory(category) {
             if (this.selectedCategory === category) {

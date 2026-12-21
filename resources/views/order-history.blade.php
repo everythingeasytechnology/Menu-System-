@@ -75,6 +75,7 @@
 
 <div
     x-data="window.orderHistoryPage ? window.orderHistoryPage({
+        currencySymbol: @js($business->currencySymbol()),
         orders: @js($orderDetails),
         gstSettings: @js([
             'enabled' => (bool) $business->gst_enabled,
@@ -106,15 +107,15 @@
         </x-card>
         <x-card class="rounded-[20px] p-3.5">
             <span class="block text-[10px] font-black uppercase tracking-[0.18em] text-muted">Gross Sales</span>
-            <strong class="mt-2.5 block text-[28px] font-black text-ink">Rs. {{ number_format($summary['gross_sales'], 2) }}</strong>
+            <strong class="mt-2.5 block text-[28px] font-black text-ink">{{ $business->formatMoney($summary['gross_sales']) }}</strong>
         </x-card>
         <x-card class="rounded-[20px] p-3.5">
             <span class="block text-[10px] font-black uppercase tracking-[0.18em] text-muted">Paid Collection</span>
-            <strong class="mt-2.5 block text-[28px] font-black text-success">Rs. {{ number_format($summary['paid_sales'], 2) }}</strong>
+            <strong class="mt-2.5 block text-[28px] font-black text-success">{{ $business->formatMoney($summary['paid_sales']) }}</strong>
         </x-card>
         <x-card class="rounded-[20px] p-3.5">
             <span class="block text-[10px] font-black uppercase tracking-[0.18em] text-muted">Pending Collection</span>
-            <strong class="mt-2.5 block text-[28px] font-black text-orange">Rs. {{ number_format($summary['pending_collection'], 2) }}</strong>
+            <strong class="mt-2.5 block text-[28px] font-black text-orange">{{ $business->formatMoney($summary['pending_collection']) }}</strong>
         </x-card>
     </div>
 
@@ -257,7 +258,7 @@
                                 </span>
                             </td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-right align-middle text-lg font-black text-ink">
-                                Rs. {{ number_format((float) $order->total, 2) }}
+                                {{ $business->formatMoney((float) $order->total) }}
                             </td>
                             <td class="px-4 py-3.5 text-right align-middle">
                                 <button

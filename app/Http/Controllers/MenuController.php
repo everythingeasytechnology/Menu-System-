@@ -36,7 +36,7 @@ class MenuController extends Controller
             ->pluck('name')
             ->toArray();
 
-        return view('menu', compact('items', 'categories'));
+        return view('menu', compact('business', 'items', 'categories'));
     }
 
     public function items(Request $request)

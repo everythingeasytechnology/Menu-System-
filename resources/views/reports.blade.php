@@ -67,7 +67,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <x-card class="p-6 relative overflow-hidden" variant="default">
                 <p class="text-xs font-semibold text-muted uppercase tracking-wider">Gross Revenue</p>
-                <h3 class="text-3xl font-extrabold text-ink mt-2">₹ {{ number_format($salesSummary['total_revenue'], 2) }}</h3>
+                <h3 class="text-3xl font-extrabold text-ink mt-2">{{ $business->formatMoney($salesSummary['total_revenue']) }}</h3>
                 <span class="text-[11px] text-muted font-bold block mt-1">Excludes cancelled orders</span>
                 <div class="absolute bottom-0 left-0 right-0 h-1 bg-teal"></div>
             </x-card>
@@ -79,7 +79,7 @@
             </x-card>
             <x-card class="p-6 relative overflow-hidden" variant="default">
                 <p class="text-xs font-semibold text-muted uppercase tracking-wider">Average Order Ticket</p>
-                <h3 class="text-3xl font-extrabold text-ink mt-2">₹ {{ number_format($salesSummary['avg_order_value'], 2) }}</h3>
+                <h3 class="text-3xl font-extrabold text-ink mt-2">{{ $business->formatMoney($salesSummary['avg_order_value']) }}</h3>
                 <span class="text-[11px] text-muted font-bold block mt-1">Spend per consumer</span>
                 <div class="absolute bottom-0 left-0 right-0 h-1 bg-blue-500"></div>
             </x-card>
@@ -102,7 +102,7 @@
                     <div class="flex items-end justify-between h-48 mt-8 border-b border-border pb-2 gap-2">
                         @foreach($salesTrends as $trend)
                             <div class="flex flex-col items-center gap-2 flex-1">
-                                <span class="text-[9px] font-bold text-ink">₹{{ number_format($trend['revenue'], 0) }}</span>
+                                <span class="text-[9px] font-bold text-ink">{{ $business->currencySymbol() }} {{ number_format($trend['revenue'], 0) }}</span>
                                 <div
                                     class="w-8 bg-orange hover:bg-orange/95 rounded-t-lg transition-all"
                                     style="height: {{ max(4, (int) round(($trend['revenue'] / $maxRevenue) * 150)) }}px"
@@ -129,7 +129,7 @@
                             <div class="space-y-1.5">
                                 <div class="flex justify-between text-xs font-semibold">
                                     <span class="text-muted">{{ $pm['method'] }}</span>
-                                    <span class="text-ink">₹{{ number_format($pm['amount'], 2) }} ({{ $pm['percentage'] }}%)</span>
+                                    <span class="text-ink">{{ $business->formatMoney($pm['amount']) }} ({{ $pm['percentage'] }}%)</span>
                                 </div>
                                 <div class="w-full bg-gray-100 dark:bg-[#161615] h-2 rounded-full overflow-hidden">
                                     <div class="h-full rounded-full bg-teal" style="width: {{ $pm['percentage'] }}%"></div>
@@ -175,7 +175,7 @@
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 dark:bg-[#161615] dark:text-gray-300">{{ $txn['method'] }}</span>
                                 </td>
                                 <td class="py-3.5 px-5 text-muted">{{ $txn['status'] }}</td>
-                                <td class="py-3.5 px-5 text-right font-bold text-teal">₹{{ number_format($txn['amount'], 2) }}</td>
+                                <td class="py-3.5 px-5 text-right font-bold text-teal">{{ $business->formatMoney($txn['amount']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -225,7 +225,7 @@
                             <div class="flex-1">
                                 <div class="flex items-center justify-between mb-1.5">
                                     <h4 class="text-xs font-bold text-ink">{{ $ch['channel'] }}</h4>
-                                    <span class="text-xs text-muted">{{ $ch['orders'] }} Orders ({{ $ch['percentage'] }}%) - ₹{{ number_format($ch['revenue'], 2) }}</span>
+                                    <span class="text-xs text-muted">{{ $ch['orders'] }} Orders ({{ $ch['percentage'] }}%) - {{ $business->formatMoney($ch['revenue']) }}</span>
                                 </div>
                                 <div class="w-full bg-gray-100 dark:bg-[#161615] h-2.5 rounded-full overflow-hidden">
                                     <div class="h-full bg-orange rounded-full" style="width: {{ $ch['percentage'] }}%"></div>
@@ -267,7 +267,7 @@
                                 <td class="py-3.5 px-5 font-medium text-ink">{{ $co['location'] }}</td>
                                 <td class="py-3.5 px-5 text-muted">{{ $co['items'] ?: '—' }}</td>
                                 <td class="py-3.5 px-5 font-semibold text-ink">{{ $co['notes'] ?: '—' }}</td>
-                                <td class="py-3.5 px-5 text-right font-bold text-danger">₹{{ number_format($co['amount'], 2) }}</td>
+                                <td class="py-3.5 px-5 text-right font-bold text-danger">{{ $business->formatMoney($co['amount']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -302,7 +302,7 @@
                             <tr class="hover:bg-card-tint transition-all">
                                 <td class="py-3.5 px-5 font-bold text-ink">{{ $item['name'] }}</td>
                                 <td class="py-3.5 px-5 font-bold text-ink">{{ $item['quantity'] }}</td>
-                                <td class="py-3.5 px-5 text-right font-bold text-teal">₹{{ number_format($item['revenue'], 2) }}</td>
+                                <td class="py-3.5 px-5 text-right font-bold text-teal">{{ $business->formatMoney($item['revenue']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

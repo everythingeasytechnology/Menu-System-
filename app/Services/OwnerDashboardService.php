@@ -111,14 +111,14 @@ class OwnerDashboardService
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get()
-            ->map(function (MenuItem $item) {
+            ->map(function (MenuItem $item) use ($business) {
                 $variants = $item->variants
                     ->sortBy('price')
                     ->map(fn ($variant) => [
                         'id' => $variant->id,
                         'label' => $variant->label,
                         'price' => (float) $variant->price,
-                        'priceLabel' => 'Rs. '.number_format((float) $variant->price, 2),
+                        'priceLabel' => $business->formatMoney((float) $variant->price),
                     ])
                     ->values();
 
@@ -129,7 +129,7 @@ class OwnerDashboardService
                     'name' => $item->name,
                     'category' => $item->category,
                     'price' => $basePrice,
-                    'priceLabel' => 'Rs. '.number_format($basePrice, 2),
+                    'priceLabel' => $business->formatMoney($basePrice),
                     'variants' => $variants,
                 ];
             })

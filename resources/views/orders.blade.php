@@ -10,6 +10,7 @@
         statuses: @js($statuses),
         itemStatuses: @js($itemStatuses),
         menuItems: @js($menuItemsPayload),
+        currencySymbol: @js($business->currencySymbol()),
         feedUrl: '{{ route('dashboard.orders.feed') }}',
         csrf: '{{ csrf_token() }}',
         gstSettings: @js([
@@ -728,7 +729,7 @@
             },
 
             moneyValue(value) {
-                return 'Rs. ' + Number(value || 0).toFixed(2);
+                return config.currencySymbol + ' ' + Number(value || 0).toFixed(2);
             },
 
             syncSelectedCategory() {
@@ -1039,7 +1040,7 @@
                 const totalTaxRate = cgstRate + sgstRate;
                 const cgstAmount = hasGst && totalTaxRate > 0 ? tax * (cgstRate / totalTaxRate) : (hasGst ? tax / 2 : 0);
                 const sgstAmount = hasGst && totalTaxRate > 0 ? tax * (sgstRate / totalTaxRate) : (hasGst ? tax / 2 : 0);
-                const money = (value) => 'Rs. ' + Number(value || 0).toFixed(2);
+                const money = (value) => this.moneyValue(value);
                 const printWindow = window.open('', '_blank', 'width=380,height=600');
                 if (!printWindow) return;
                 const doc = printWindow.document;

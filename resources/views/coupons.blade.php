@@ -186,8 +186,8 @@
             <div class="lg:col-span-2">
                 <label for="type" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted">Discount Type</label>
                 <select id="type" name="type" class="w-full rounded-xl border border-border bg-card-tint px-3 py-2.5 text-sm font-bold text-ink outline-none transition-all focus:border-orange" required>
-                    <option value="percentage" @selected($typeValue === 'percentage')>Percentage</option>
-                    <option value="fixed" @selected($typeValue === 'fixed')>Fixed Amount</option>
+                    <option value="percentage" @selected($typeValue === 'percentage')>Percentage (%)</option>
+                    <option value="fixed" @selected($typeValue === 'fixed')>Fixed Amount ({{ $business->currencySymbol() }})</option>
                 </select>
             </div>
 
@@ -207,7 +207,7 @@
             </div>
 
             <div class="lg:col-span-2">
-                <label for="minimum_order" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted">Minimum Order</label>
+                <label for="minimum_order" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted">Minimum Order ({{ $business->currencySymbol() }})</label>
                 <input
                     id="minimum_order"
                     name="minimum_order"
@@ -220,7 +220,7 @@
             </div>
 
             <div class="lg:col-span-3">
-                <label for="maximum_discount" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted">Maximum Discount</label>
+                <label for="maximum_discount" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted">Maximum Discount ({{ $business->currencySymbol() }})</label>
                 <input
                     id="maximum_discount"
                     name="maximum_discount"
@@ -381,15 +381,15 @@
                                 @if($coupon->type === 'percentage')
                                     {{ number_format((float) $coupon->value, 2) }}%
                                 @else
-                                    Rs. {{ number_format((float) $coupon->value, 2) }}
+                                    {{ $business->formatMoney((float) $coupon->value) }}
                                 @endif
                             </p>
                             <p class="mt-1 text-[11px] font-semibold capitalize text-muted">{{ str_replace('_', ' ', $coupon->type) }}</p>
                         </td>
                         <td class="px-5 py-4">
-                            <p class="font-bold text-ink">Min Rs. {{ number_format((float) $coupon->minimum_order, 2) }}</p>
+                            <p class="font-bold text-ink">Min {{ $business->formatMoney((float) $coupon->minimum_order) }}</p>
                             <p class="mt-1 text-[11px] text-muted">
-                                Max {{ $coupon->maximum_discount !== null ? 'Rs. ' . number_format((float) $coupon->maximum_discount, 2) : 'unlimited' }}
+                                Max {{ $coupon->maximum_discount !== null ? $business->formatMoney((float) $coupon->maximum_discount) : 'unlimited' }}
                             </p>
                         </td>
                         <td class="px-5 py-4">
