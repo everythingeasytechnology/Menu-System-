@@ -9,6 +9,7 @@ use App\Models\Business;
 use App\Models\BusinessType;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\BusinessLocationService;
 use App\Services\MailSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,7 @@ class BusinessOwnerRegistrationController extends Controller
     public function __construct(
         private readonly AuditLogService $auditLogService,
         private readonly MailSettingsService $mailSettingsService,
+        private readonly BusinessLocationService $businessLocationService,
     ) {}
 
     public function create(): View
@@ -99,7 +101,9 @@ class BusinessOwnerRegistrationController extends Controller
             return back()->withErrors(['otp' => 'The OTP is invalid or has expired.'])->withInput($request->except(['password', 'password_confirmation', 'otp']));
         }
 
-        [$user, $business] = DB::transaction(function () use ($data) {
+        $location = $this->businessLocationService->resolve((string) $data['latitude'], (string) $data['longitude']);
+
+        [$user, $business] = DB::transaction(function () use ($data, $location) {
             $user = User::create([
                 'name' => $data['business_name'],
                 'email' => Str::lower($data['email']),
@@ -111,14 +115,16 @@ class BusinessOwnerRegistrationController extends Controller
             $user->forceFill(['email_verified_at' => now()])->save();
 
             $business = Business::create([
+                ...$location,
                 'owner_user_id' => $user->id,
                 'name' => $data['business_name'],
                 'type' => $data['business_type'],
                 'email' => $user->email,
+                'business_email' => $user->email,
                 'phone' => $user->phone,
                 'latitude' => (string) $data['latitude'],
                 'longitude' => (string) $data['longitude'],
-            ]);
+            ])->refresh();
 
             $user->update(['business_id' => $business->id]);
             $this->auditLogService->record($user, $business->id, 'auth.registered', $business);

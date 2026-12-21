@@ -41,4 +41,8 @@ return [
         'dispatch_mode' => env('EXPO_DISPATCH_MODE', 'after_response'),
     ],
 
+    'geocoding' => [
+        'reverse_url' => env('GEOCODING_REVERSE_URL', 'https://nominatim.openstreetmap.org/reverse'),
+    ],
+
 ];

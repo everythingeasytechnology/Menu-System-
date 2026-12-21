@@ -6,6 +6,7 @@ use App\Models\BusinessType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -44,6 +45,13 @@ class BusinessOwnerRegistrationTest extends TestCase
     public function test_guest_can_create_owner_account_with_valid_otp(): void
     {
         Mail::fake();
+        Http::fake(['https://nominatim.openstreetmap.org/reverse*' => Http::response([
+            'display_name' => 'Connaught Place, New Delhi, Delhi, India',
+            'address' => [
+                'city' => 'New Delhi', 'state_district' => 'New Delhi', 'state' => 'Delhi',
+                'country' => 'India', 'country_code' => 'in', 'postcode' => '110001',
+            ],
+        ])]);
         $email = 'new-owner@example.com';
         Cache::put('auth:email-otp:'.sha1($email), ['email' => $email, 'otp_hash' => Hash::make('1234')], 300);
 
@@ -55,7 +63,12 @@ class BusinessOwnerRegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => $email, 'phone' => '+919876543210', 'role' => 'owner', 'status' => 'active']);
-        $this->assertDatabaseHas('businesses', ['name' => 'New Restaurant', 'type' => 'restaurant', 'latitude' => '28.6139000', 'longitude' => '77.2090000']);
+        $this->assertDatabaseHas('businesses', [
+            'name' => 'New Restaurant', 'type' => 'restaurant', 'latitude' => '28.6139000', 'longitude' => '77.2090000',
+            'address' => 'Connaught Place, New Delhi, Delhi, India', 'city' => 'New Delhi', 'district' => 'New Delhi',
+            'state' => 'Delhi', 'country' => 'India', 'pincode' => '110001', 'timezone' => 'Asia/Kolkata',
+            'currency' => 'INR', 'currency_symbol' => '₹', 'business_email' => $email,
+        ]);
         $this->assertNull(Cache::get('auth:email-otp:'.sha1($email)));
     }
 

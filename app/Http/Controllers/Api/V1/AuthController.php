@@ -16,6 +16,7 @@ use App\Models\Business;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\BusinessLocationService;
 use App\Services\MailSettingsService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -33,13 +34,16 @@ class AuthController extends ApiController
     public function __construct(
         private readonly AuditLogService $auditLogService,
         private readonly MailSettingsService $mailSettingsService,
+        private readonly BusinessLocationService $businessLocationService,
     ) {}
 
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
 
-        $result = DB::transaction(function () use ($data) {
+        $location = $this->businessLocationService->resolve((string) $data['latitude'], (string) $data['longitude']);
+
+        $result = DB::transaction(function () use ($data, $location) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -50,14 +54,16 @@ class AuthController extends ApiController
             ]);
 
             $business = Business::create([
+                ...$location,
                 'owner_user_id' => $user->id,
                 'name' => $data['business_name'],
                 'type' => $data['business_type'] ?? 'restaurant',
                 'email' => $user->email,
+                'business_email' => $user->email,
                 'phone' => $user->phone,
                 'latitude' => (string) $data['latitude'],
                 'longitude' => (string) $data['longitude'],
-            ]);
+            ])->refresh();
 
             $user->update(['business_id' => $business->id]);
             $token = $user->createApiToken($data['device_name'] ?? 'mobile');

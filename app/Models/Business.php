@@ -28,6 +28,8 @@ class Business extends Model
         'state',
         'district',
         'country',
+        'currency',
+        'currency_symbol',
         'pincode',
         'latitude',
         'longitude',

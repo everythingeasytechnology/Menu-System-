@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -17,6 +18,13 @@ class AuthApiTest extends ApiTestCase
 {
     public function test_register_creates_business_user_and_token(): void
     {
+        Http::fake(['https://nominatim.openstreetmap.org/reverse*' => Http::response([
+            'display_name' => 'Connaught Place, New Delhi, Delhi, India',
+            'address' => [
+                'city' => 'New Delhi', 'state_district' => 'New Delhi', 'state' => 'Delhi',
+                'country' => 'India', 'country_code' => 'in', 'postcode' => '110001',
+            ],
+        ])]);
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Akhil',
             'email' => 'akhil@example.com',
@@ -33,15 +41,22 @@ class AuthApiTest extends ApiTestCase
             ->assertJsonPath('data.token_type', 'Bearer')
             ->assertJsonPath('data.business.name', 'Everything Easy Cafe')
             ->assertJsonPath('data.business.latitude', '28.6139')
-            ->assertJsonPath('data.business.longitude', '77.209');
+            ->assertJsonPath('data.business.longitude', '77.209')
+            ->assertJsonPath('data.business.city', 'New Delhi')
+            ->assertJsonPath('data.business.pincode', '110001');
 
-        $this->assertDatabaseHas('businesses', ['name' => 'Everything Easy Cafe', 'latitude' => '28.6139', 'longitude' => '77.209']);
+        $this->assertDatabaseHas('businesses', [
+            'name' => 'Everything Easy Cafe', 'latitude' => '28.6139', 'longitude' => '77.209',
+            'address' => 'Connaught Place, New Delhi, Delhi, India', 'district' => 'New Delhi', 'state' => 'Delhi',
+            'country' => 'India', 'pincode' => '110001', 'currency' => 'INR', 'currency_symbol' => '₹',
+        ]);
         $this->assertDatabaseHas('users', ['email' => 'akhil@example.com', 'role' => 'owner']);
     }
 
     public function test_register_sends_success_email_when_smtp_is_enabled(): void
     {
         Mail::fake();
+        Http::fake(['https://nominatim.openstreetmap.org/reverse*' => Http::response([], 503)]);
         $this->enableSmtpSettings();
 
         $this->postJson('/api/v1/auth/register', [
