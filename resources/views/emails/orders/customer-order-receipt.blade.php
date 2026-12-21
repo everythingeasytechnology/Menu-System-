@@ -14,31 +14,35 @@
                 @endif
             </p>
 
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
-                <a href="{{ $payload['links']['track_url'] }}" style="display:inline-block;border-radius:12px;background:#ff7a00;color:#ffffff;padding:12px 16px;text-decoration:none;font-size:13px;font-weight:700;">Track Order</a>
-                <a href="{{ $payload['links']['bill_print_url'] }}" style="display:inline-block;border-radius:12px;background:#fff4e4;color:#171717;border:1px solid #f0dcc2;padding:12px 16px;text-decoration:none;font-size:13px;font-weight:700;">Download Bill</a>
+            <div style="margin-bottom:12px;">
+                <a href="{{ $payload['links']['track_url'] }}" style="display:inline-block;margin:0 8px 8px 0;border-radius:12px;background:#ff7a00;color:#ffffff;padding:12px 16px;text-decoration:none;font-size:13px;font-weight:700;">Track Order</a>
+                <a href="{{ $payload['links']['bill_print_url'] }}" style="display:inline-block;margin:0 8px 8px 0;border-radius:12px;background:#fff4e4;color:#171717;border:1px solid #f0dcc2;padding:12px 16px;text-decoration:none;font-size:13px;font-weight:700;">Download Bill</a>
             </div>
 
             <div style="border:1px solid #f1e4d1;border-radius:16px;padding:16px;background:#fffdf8;">
-                <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
-                    <div>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
+                    <tr>
+                    <td valign="top" style="padding-right:16px;">
                         <div style="font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#7b7065;">Bill No</div>
                         <div style="margin-top:4px;font-size:20px;font-weight:700;color:#ff7a00;">{{ $payload['receipt']['bill_no'] }}</div>
-                    </div>
-                    <div style="text-align:right;">
+                    </td>
+                    <td align="right" valign="top">
                         <div style="font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#7b7065;">Status</div>
                         <div style="margin-top:4px;font-size:14px;font-weight:700;color:#171717;">{{ $payload['receipt']['status_label'] }}</div>
-                    </div>
-                </div>
+                    </td>
+                    </tr>
+                </table>
 
                 <div style="margin-top:16px;border-top:1px dashed #d8c5ab;padding-top:14px;font-size:13px;color:#171717;">
-                    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Order No</span><span>{{ $payload['receipt']['order_number'] }}</span></div>
-                    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Date</span><span>{{ $payload['receipt']['date'] }}</span></div>
-                    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Location</span><span>{{ $payload['receipt']['location'] }}</span></div>
-                    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Customer</span><span>{{ $payload['receipt']['customer'] }}</span></div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;font-size:13px;">
+                    <tr><td valign="top" style="color:#7b7065;padding:5px 16px 5px 0;">Order No</td><td valign="top" style="padding:5px 0;font-weight:600;overflow-wrap:anywhere;">{{ $payload['receipt']['order_number'] }}</td></tr>
+                    <tr><td valign="top" style="color:#7b7065;padding:5px 16px 5px 0;">Date</td><td valign="top" style="padding:5px 0;font-weight:600;overflow-wrap:anywhere;">{{ $payload['receipt']['date'] }}</td></tr>
+                    <tr><td valign="top" style="color:#7b7065;padding:5px 16px 5px 0;">Location</td><td valign="top" style="padding:5px 0;font-weight:600;overflow-wrap:anywhere;">{{ $payload['receipt']['location'] }}</td></tr>
+                    <tr><td valign="top" style="color:#7b7065;padding:5px 16px 5px 0;">Customer</td><td valign="top" style="padding:5px 0;font-weight:600;overflow-wrap:anywhere;">{{ $payload['receipt']['customer'] }}</td></tr>
                     @if($payload['receipt']['phone'] && $payload['receipt']['phone'] !== 'N/A')
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Phone</span><span>{{ $payload['receipt']['phone'] }}</span></div>
+                        <tr><td valign="top" style="color:#7b7065;padding:5px 16px 5px 0;">Phone</td><td valign="top" style="padding:5px 0;font-weight:600;overflow-wrap:anywhere;">{{ $payload['receipt']['phone'] }}</td></tr>
                     @endif
+                    </table>
                 </div>
 
                 <div style="margin-top:14px;border-top:1px dashed #d8c5ab;padding-top:14px;">
@@ -56,23 +60,19 @@
                 </div>
 
                 <div style="margin-top:8px;border-top:1px dashed #d8c5ab;padding-top:14px;font-size:13px;color:#171717;">
-                    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Subtotal</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['subtotal'], 2) }}</span></div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;font-size:13px;">
+                    <tr style=""><td valign="top" style="padding:5px 16px 5px 0;">Subtotal</td><td align="right" valign="top" style="padding:5px 0;">{{ $currencySymbol }} {{ number_format($payload['receipt']['subtotal'], 2) }}</td></tr>
                     @if($payload['receipt']['discount'] > 0)
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;color:#c2410c;">
-                            <span>{{ $payload['receipt']['coupon_code'] ? 'Coupon ('.$payload['receipt']['coupon_code'].')' : 'Discount' }}</span>
-                            <span>- {{ $currencySymbol }} {{ number_format($payload['receipt']['discount'], 2) }}</span>
-                        </div>
+                        <tr style="color:#c2410c;"><td valign="top" style="padding:5px 16px 5px 0;">{{ $payload['receipt']['coupon_code'] ? 'Coupon ('.$payload['receipt']['coupon_code'].')' : 'Discount' }}</td><td align="right" valign="top" style="padding:5px 0;">- {{ $currencySymbol }} {{ number_format($payload['receipt']['discount'], 2) }}</td></tr>
                     @endif
                     @if($payload['receipt']['has_gst'])
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Before GST</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['taxable_after_discount'], 2) }}</span></div>
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>CGST ({{ number_format($payload['receipt']['cgst_rate'], 2) }}%)</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['cgst_amount'], 2) }}</span></div>
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>SGST ({{ number_format($payload['receipt']['sgst_rate'], 2) }}%)</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['sgst_amount'], 2) }}</span></div>
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;"><span>Total GST</span><span>{{ $currencySymbol }} {{ number_format($payload['receipt']['tax'], 2) }}</span></div>
+                        <tr style=""><td valign="top" style="padding:5px 16px 5px 0;">Before GST</td><td align="right" valign="top" style="padding:5px 0;">{{ $currencySymbol }} {{ number_format($payload['receipt']['taxable_after_discount'], 2) }}</td></tr>
+                        <tr style=""><td valign="top" style="padding:5px 16px 5px 0;">CGST ({{ number_format($payload['receipt']['cgst_rate'], 2) }}%)</td><td align="right" valign="top" style="padding:5px 0;">{{ $currencySymbol }} {{ number_format($payload['receipt']['cgst_amount'], 2) }}</td></tr>
+                        <tr style=""><td valign="top" style="padding:5px 16px 5px 0;">SGST ({{ number_format($payload['receipt']['sgst_rate'], 2) }}%)</td><td align="right" valign="top" style="padding:5px 0;">{{ $currencySymbol }} {{ number_format($payload['receipt']['sgst_amount'], 2) }}</td></tr>
+                        <tr style=""><td valign="top" style="padding:5px 16px 5px 0;">Total GST</td><td align="right" valign="top" style="padding:5px 0;">{{ $currencySymbol }} {{ number_format($payload['receipt']['tax'], 2) }}</td></tr>
                     @endif
-                    <div style="display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid #171717;font-size:16px;font-weight:700;">
-                        <span>Total</span>
-                        <span>{{ $currencySymbol }} {{ number_format($payload['receipt']['total'], 2) }}</span>
-                    </div>
+                    <tr style="font-size:16px;font-weight:700;"><td style="border-top:1px solid #171717;padding:12px 16px 4px 0;">Total</td><td align="right" style="border-top:1px solid #171717;padding:12px 0 4px;">{{ $currencySymbol }} {{ number_format($payload['receipt']['total'], 2) }}</td></tr>
+                    </table>
                 </div>
             </div>
 
