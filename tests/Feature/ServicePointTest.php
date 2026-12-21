@@ -140,6 +140,48 @@ class ServicePointTest extends TestCase
         $this->assertSame(app(\App\Services\QrCodeService::class)->scannerPng($scanUrl), $download->getContent());
     }
 
+    public function test_scanner_print_sheets_are_paginated_and_scoped_to_active_business_points(): void
+    {
+        config(['app.customer_menu_url' => 'https://menu.example.com/{qr}']);
+        $points = collect(range(1, 7))->map(fn ($number) => ServicePoint::create([
+            'business_id' => $this->business->id,
+            'code' => 'SP-PRINT-'.$number,
+            'name' => 'Print Table '.$number,
+            'seats' => 4,
+            'category' => 'Dining Hall',
+            'status' => 'available',
+            'is_active' => true,
+        ]));
+        $otherBusiness = Business::create(['name' => 'Other Cafe', 'type' => 'restaurant']);
+        $otherPoint = ServicePoint::create([
+            'business_id' => $otherBusiness->id, 'code' => 'SP-OTHER', 'name' => 'Other Table', 'seats' => 4,
+            'category' => 'Dining Hall', 'status' => 'available', 'is_active' => true,
+        ]);
+        ServicePoint::create([
+            'business_id' => $this->business->id, 'code' => 'SP-INACTIVE', 'name' => 'Inactive Table', 'seats' => 4,
+            'category' => 'Dining Hall', 'status' => 'available', 'is_active' => false,
+        ]);
+
+        $this->get('/service-points/scanners/print')
+            ->assertOk()
+            ->assertViewHas('sheets', fn ($sheets) => $sheets->map->count()->values()->all() === [6, 1])
+            ->assertSeeText('Scan to Order')
+            ->assertDontSee('SP-OTHER')
+            ->assertDontSee('SP-INACTIVE');
+
+        $this->get('/service-points/scanners/print?per_page=4')
+            ->assertOk()
+            ->assertViewHas('sheets', fn ($sheets) => $sheets->map->count()->values()->all() === [4, 3]);
+
+        $point = $points->first();
+        $this->get('/service-points/scanners/print?point='.$point->id)
+            ->assertOk()
+            ->assertViewHas('cards', fn ($cards) => $cards->count() === 1 && $cards->first()['code'] === $point->code)
+            ->assertSee('SP-PRINT-1');
+
+        $this->get('/service-points/scanners/print?point='.$otherPoint->id)->assertNotFound();
+    }
+
     public function test_checkout_settle_completes_paid_orders_and_frees_service_point(): void
     {
         $point = ServicePoint::create([

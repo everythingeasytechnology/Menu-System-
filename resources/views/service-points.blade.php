@@ -73,6 +73,11 @@
                 <option value="occupied">Only Occupied</option>
             </select>
 
+            <a href="{{ route('service-points.scanners.print') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-ink shadow-xs transition-all hover:border-orange hover:text-orange">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+                Print All Scanners
+            </a>
+
             <!-- Trigger Button -->
             <button 
                 @click="openCreateModal()"
@@ -151,7 +156,7 @@
                      (statusFilter === 'available' && t.status === 'available') ||
                      (statusFilter === 'occupied' && (t.status === 'occupied' || t.status === 'bill-pending')))
                 "
-                class="rounded-xl border bg-card p-4.5 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all flex flex-col justify-between h-48 select-none relative overflow-hidden group"
+                class="rounded-xl border bg-card p-4.5 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all flex flex-col justify-between h-52 select-none relative overflow-hidden group"
                 :class="{
                     'border-border hover:border-slate-400': t.status === 'available',
                     'border-orange/20 bg-orange/[0.01] hover:border-orange/40': t.status === 'occupied',
@@ -210,6 +215,10 @@
                     
                     <span class="text-[9px] font-bold text-ink" x-text="t.amount > 0 ? `₹ ${parseInt(t.amount)}` : ''"></span>
                 </div>
+                <a x-show="t.is_active" :href="t.scanner_print_url" target="_blank" rel="noopener" @click.stop class="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card-tint px-2 py-1.5 text-[10px] font-bold text-ink hover:border-orange hover:text-orange">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+                    Print QR
+                </a>
             </div>
         </template>
     </div>
@@ -251,7 +260,7 @@
                             <span class="text-[8px] font-bold text-teal bg-teal/5 px-2 py-0.5 rounded-lg border border-teal/10">Active Link</span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-4 gap-2">
                             <button 
                                 @click="copyScanLink()"
                                 class="rounded-lg border border-orange/10 bg-orange/5 text-orange py-1.5 text-[9px] font-bold hover:bg-orange/10 cursor-pointer active:scale-95 transition-all"
@@ -270,6 +279,7 @@
                             >
                                 Download
                             </a>
+                            <a x-show="selectedTable.is_active" :href="selectedTable.scanner_print_url" target="_blank" rel="noopener" class="rounded-lg border border-border bg-card py-1.5 text-center text-[9px] font-bold text-ink hover:bg-card-tint active:scale-95 transition-all">Print</a>
                         </div>
                         <span x-show="copyMessage" x-text="copyMessage" class="block text-[8px] font-bold text-teal"></span>
                     </div>
@@ -420,13 +430,7 @@
                         >
                             Copy Link
                         </button>
-                        <button
-                            type="button"
-                            @click="printScanner()"
-                            class="rounded-lg border border-border bg-card py-2 text-[9px] font-bold text-ink hover:bg-card-tint"
-                        >
-                            Print
-                        </button>
+                        <a x-show="selectedTable.is_active" :href="selectedTable.scanner_print_url" target="_blank" rel="noopener" class="rounded-lg border border-border bg-card py-2 text-center text-[9px] font-bold text-ink hover:bg-card-tint">Print</a>
                         <a
                             :href="`${selectedTable.scanner_url}&download=1`"
                             class="rounded-lg border border-border bg-card py-2 text-center text-[9px] font-bold text-ink hover:bg-card-tint"
@@ -606,65 +610,6 @@ function servicePointManager(config) {
             await navigator.clipboard.writeText(t.scan_url);
             this.copyMessage = 'Link copied';
             setTimeout(() => this.copyMessage = '', 1800);
-        },
-
-        escapeHtml(value) {
-            return String(value || '').replace(/[&<>"']/g, character => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[character]));
-        },
-
-        printScanner() {
-            let t = this.selectedTable;
-            if (!t) return;
-
-            let printWindow = window.open('', '_blank', 'width=420,height=560');
-            if (!printWindow) return;
-            let doc = printWindow.document;
-
-            doc.title = String(t.name || 'Service Point') + ' QR Tag';
-            doc.body.innerHTML = '';
-
-            let style = doc.createElement('style');
-            style.textContent = 'body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#111827}.tag{width:280px;border:1px solid #d1d5db;border-radius:12px;padding:18px;text-align:center}img{width:190px;height:190px;object-fit:contain}.eyebrow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#f97316;font-weight:800;margin-bottom:6px}h1{font-size:18px;margin:0 0 4px}p{font-size:12px;margin:4px 0;color:#64748b;word-break:break-all}';
-            doc.head.appendChild(style);
-
-            let tag = doc.createElement('div');
-            tag.className = 'tag';
-            doc.body.appendChild(tag);
-
-            let eyebrow = doc.createElement('div');
-            eyebrow.className = 'eyebrow';
-            eyebrow.textContent = 'Scan to Order';
-            tag.appendChild(eyebrow);
-
-            let title = doc.createElement('h1');
-            title.textContent = String(this.businessName || '');
-            tag.appendChild(title);
-
-            let point = doc.createElement('p');
-            point.textContent = String(t.name || '') + ' (' + String(t.code || '') + ')';
-            tag.appendChild(point);
-
-            let image = doc.createElement('img');
-            image.src = t.scanner_url;
-            image.alt = 'QR scanner';
-            tag.appendChild(image);
-
-            let link = doc.createElement('p');
-            link.textContent = String(t.scan_url || '');
-            tag.appendChild(link);
-
-            printWindow.focus();
-
-            setTimeout(() => {
-                printWindow.print();
-                setTimeout(() => printWindow.close(), 500);
-            }, 250);
         },
 
         // Trigger PUT updates to backend

@@ -191,6 +191,40 @@ class ServicePointController extends Controller
         ]);
     }
 
+    public function printScanners(Request $request)
+    {
+        $data = $request->validate([
+            'point' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'in:4,6'],
+        ]);
+        $business = $this->dashboardService->businessFor($request->user());
+        $pointId = $data['point'] ?? null;
+        $perPage = (int) ($data['per_page'] ?? ($pointId ? 4 : 6));
+
+        $points = ServicePoint::where('business_id', $business->id)
+            ->where('is_active', true)
+            ->when($pointId, fn ($query) => $query->whereKey($pointId))
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
+
+        abort_if($pointId && $points->isEmpty(), 404);
+
+        $cards = $points->map(fn (ServicePoint $point) => [
+            'name' => $point->name,
+            'code' => $point->code,
+            'qr_image' => 'data:image/png;base64,'.base64_encode($this->qrCodeService->scannerPng($this->scanUrl($point))),
+        ]);
+
+        return view('service-point-scanners-print', [
+            'business' => $business,
+            'cards' => $cards,
+            'sheets' => $cards->chunk($perPage),
+            'perPage' => $perPage,
+            'pointId' => $pointId,
+        ]);
+    }
+
     /**
      * Remove the specified service point.
      */
@@ -269,6 +303,7 @@ class ServicePointController extends Controller
             'is_active' => (bool) $point->is_active,
             'scan_url' => $this->scanUrl($point),
             'scanner_url' => route('service-points.scanner', ['id' => $point->id, 'code' => $point->code]),
+            'scanner_print_url' => route('service-points.scanners.print', ['point' => $point->id]),
             'order_number' => $orders->isNotEmpty() ? $this->billLabel($orders) : $point->order_number,
             'amount' => $orders->isNotEmpty() ? $runningBalance : (float) $point->amount,
             'items' => $orders->isNotEmpty() ? $this->orderItemPayload($orders) : $this->legacyItems($point),

@@ -81,6 +81,7 @@ Route::middleware(['auth', 'business.owner'])->group(function () {
 
     Route::get('/service-points', [ServicePointController::class, 'index'])->name('service-points.index');
     Route::post('/service-points', [ServicePointController::class, 'store'])->name('service-points.store');
+    Route::get('/service-points/scanners/print', [ServicePointController::class, 'printScanners'])->name('service-points.scanners.print');
     Route::get('/service-points/{id}/scanner', [ServicePointController::class, 'scanner'])->name('service-points.scanner');
     Route::post('/service-points/{id}/settle', [ServicePointController::class, 'settle'])->name('service-points.settle');
     Route::put('/service-points/{id}', [ServicePointController::class, 'update'])->name('service-points.update');
