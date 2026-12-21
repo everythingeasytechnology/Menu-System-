@@ -29,7 +29,7 @@ class ServicePointApiTest extends ApiTestCase
             ->assertJsonPath('data.is_active', true)
             ->assertJsonPath('data.code', fn ($value) => str_starts_with($value, 'SP-'))
             ->assertJsonPath('data.qr_identifier', fn ($value) => str_starts_with($value, 'sp_'))
-            ->assertJsonPath('data.scan_url', fn ($value) => str_contains($value, '/api/v1/public/menu/sp_'))
+            ->assertJsonPath('data.scan_url', url('/api/v1/public/menu/'.$response->json('data.code')))
             ->assertJsonPath('data.scanner_download_url', fn ($value) => str_contains($value, '/api/v1/service-points/'));
 
         $this->assertDatabaseHas('service_points', [
@@ -49,6 +49,7 @@ class ServicePointApiTest extends ApiTestCase
         $this->assertStringStartsWith("\x89PNG\r\n\x1A\n", $download->getContent());
         $this->assertSame([640, 640], array_slice(getimagesizefromstring($download->getContent()), 0, 2));
         $this->assertStringContainsString('scanner.png', $download->headers->get('Content-Disposition'));
+        $this->assertSame(app(\App\Services\QrCodeService::class)->scannerPng($response->json('data.scan_url')), $download->getContent());
     }
 
     public function test_service_point_scan_url_can_point_to_react_customer_menu(): void
@@ -63,15 +64,20 @@ class ServicePointApiTest extends ApiTestCase
                 'category' => 'Dining Hall',
             ]);
 
-        $qrIdentifier = $response->json('data.qr_identifier');
+        $code = $response->json('data.code');
 
         $response->assertCreated()
-            ->assertJsonPath('data.scan_url', 'https://menu.example.com/menu?point='.$qrIdentifier);
+            ->assertJsonPath('data.scan_url', 'https://menu.example.com/menu?point='.$code);
 
         $this->withHeaders($this->authHeaders($user))
             ->getJson('/api/v1/service-points/'.$response->json('data.id'))
             ->assertOk()
-            ->assertJsonPath('data.scan_url', 'https://menu.example.com/menu?point='.$qrIdentifier);
+            ->assertJsonPath('data.scan_url', 'https://menu.example.com/menu?point='.$code);
+
+        $this->withHeaders($this->authHeaders($user))
+            ->getJson('/api/v1/service-points/'.$response->json('data.id').'/qr')
+            ->assertOk()
+            ->assertJsonPath('data.scan_url', 'https://menu.example.com/menu?point='.$code);
     }
 
     public function test_service_point_api_reports_occupied_from_active_orders(): void

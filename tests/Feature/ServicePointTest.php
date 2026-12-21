@@ -108,6 +108,7 @@ class ServicePointTest extends TestCase
 
     public function test_service_point_scanner_renders_branded_qr_png(): void
     {
+        config(['app.customer_menu_url' => 'https://menu.example.com/{qr}']);
         $point = ServicePoint::create([
             'business_id' => $this->business->id,
             'code' => 'SP-SCAN-1',
@@ -120,6 +121,11 @@ class ServicePointTest extends TestCase
             'is_active' => true,
         ]);
 
+        $scanUrl = 'https://menu.example.com/'.$point->code;
+        $this->get('/service-points')
+            ->assertOk()
+            ->assertViewHas('points', fn ($points) => $points->firstWhere('id', $point->id)['scan_url'] === $scanUrl);
+
         $response = $this->get("/service-points/{$point->id}/scanner");
 
         $response->assertOk();
@@ -131,6 +137,7 @@ class ServicePointTest extends TestCase
 
         $download->assertOk();
         $this->assertStringContainsString('attachment', $download->headers->get('Content-Disposition'));
+        $this->assertSame(app(\App\Services\QrCodeService::class)->scannerPng($scanUrl), $download->getContent());
     }
 
     public function test_checkout_settle_completes_paid_orders_and_frees_service_point(): void

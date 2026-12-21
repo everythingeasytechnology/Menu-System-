@@ -151,7 +151,7 @@ class ServicePointController extends ApiController
 
     private function scanUrl(ServicePoint $servicePoint): string
     {
-        return ScanUrlService::forQr($servicePoint->qr_identifier);
+        return ScanUrlService::forQr($servicePoint->code);
     }
 
     private function withOccupancy(ServicePoint $servicePoint): ServicePoint

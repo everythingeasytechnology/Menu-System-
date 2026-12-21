@@ -27,7 +27,7 @@ class ServicePointResource extends JsonResource
             'point_type' => $this->point_type,
             'status' => $hasActiveOrders ? 'occupied' : $this->status,
             'is_active' => $this->is_active,
-            'scan_url' => $this->qr_identifier ? ScanUrlService::forQr($this->qr_identifier) : null,
+            'scan_url' => $this->code ? ScanUrlService::forQr($this->code) : null,
             'scanner_download_url' => url('/api/v1/service-points/'.$this->id.'/scanner'),
             'order_number' => $hasActiveOrders && $activeOrdersLoaded ? $this->billLabel($activeOrders) : $this->order_number,
             'amount' => $hasActiveOrders && $activeOrdersLoaded

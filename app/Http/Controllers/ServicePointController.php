@@ -352,6 +352,6 @@ class ServicePointController extends Controller
 
     private function scanUrl(ServicePoint $point): string
     {
-        return ScanUrlService::forQr($point->qr_identifier);
+        return ScanUrlService::forQr($point->code);
     }
 }

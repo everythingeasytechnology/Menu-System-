@@ -471,7 +471,7 @@ Create response includes:
 ```json
 {
   "qr_identifier": "sp_xxxxx",
-  "scan_url": "https://your-domain.com/api/v1/public/menu/sp_xxxxx",
+  "scan_url": "https://your-domain.com/api/v1/public/menu/SP-V5KGADQF",
   "scanner_download_url": "https://your-domain.com/api/v1/service-points/1/scanner"
 }
 ```
@@ -480,7 +480,7 @@ Download scanner:
 
 `GET /service-points/{id}/scanner`
 
-Returns an SVG QR code file with `Content-Disposition: attachment`. The QR encodes the service point `scan_url`.
+Returns a PNG QR code file with `Content-Disposition: attachment`. The QR encodes the service point `scan_url`, which uses the value of `service_points.code`.
 
 ## Categories
 
