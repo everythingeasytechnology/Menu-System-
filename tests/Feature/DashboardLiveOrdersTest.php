@@ -355,6 +355,28 @@ class DashboardLiveOrdersTest extends TestCase
         ]);
     }
 
+    public function test_served_item_status_is_loaded_with_rendered_dropdown_options(): void
+    {
+        $order = $this->createOrder(['order_number' => 'ORD-WEB-SERVED', 'order_status' => 'preparing']);
+        $item = $order->items()->firstOrFail();
+
+        $this->postJson("/orders/{$order->id}/items/{$item->id}/status", ['status' => 'served'])
+            ->assertOk()
+            ->assertJsonPath('order.status', 'served')
+            ->assertJsonPath('order.items.0.status', 'served');
+
+        $this->assertDatabaseHas('order_items', ['id' => $item->id, 'status' => 'served']);
+
+        $this->get('/orders')
+            ->assertOk()
+            ->assertViewHas('ordersPayload', fn ($orders) => $orders->first()['items'][0]['status'] === 'served')
+            ->assertSee('<option value="served">Served</option>', false);
+
+        $this->getJson('/orders/live-feed?active_only=1')
+            ->assertOk()
+            ->assertJsonPath('orders.0.items.0.status', 'served');
+    }
+
     public function test_order_status_update_does_not_override_cancelled_items(): void
     {
         $order = $this->createOrder([

@@ -8,7 +8,6 @@
         initialOrders: @js($ordersPayload),
         selectedOrderId: @js($selectedOrderId),
         statuses: @js($statuses),
-        itemStatuses: @js($itemStatuses),
         menuItems: @js($menuItemsPayload),
         currencySymbol: @js($business->currencySymbol()),
         feedUrl: '{{ route('dashboard.orders.feed') }}',
@@ -205,7 +204,7 @@
                     <div class="space-y-1.5">
                         <span class="block text-[10px] font-black uppercase tracking-[0.18em] text-muted">Items</span>
                         <div class="max-h-48 divide-y divide-border/70 overflow-auto">
-                            <template x-for="item in selectedOrder.items" :key="`${item.id}-${item.status}`">
+                            <template x-for="item in selectedOrder.items" :key="item.id">
                                 <div class="grid grid-cols-[minmax(0,1fr)_108px] items-center gap-2 py-1.5">
                                     <div class="min-w-0">
                                         <span class="block truncate text-sm font-black text-ink" x-text="item.displayName || item.name"></span>
@@ -214,16 +213,16 @@
                                     <label class="block">
                                         <span class="sr-only">Item Status</span>
                                         <select
-                                            x-model="item.status"
+                                            :value="item.status"
                                             @click.stop
-                                            @change="updateOrderItemStatus(selectedOrder.id, item.id, $event.target.value)"
+                                            @change="updateOrderItemStatus(selectedOrder.id, item.id, $event.target)"
                                             :disabled="isUpdatingItemStatus || selectedOrder.status === 'completed' || selectedOrder.status === 'cancelled'"
                                             class="h-8 w-full rounded-lg border px-2 text-[11px] font-black uppercase tracking-wider outline-none disabled:cursor-not-allowed disabled:opacity-60"
                                             :class="statusClass(item.status)"
                                         >
-                                            <template x-for="statusOption in itemStatuses" :key="statusOption.value">
-                                                <option :value="statusOption.value" x-text="statusOption.label"></option>
-                                            </template>
+                                            @foreach($itemStatuses as $statusOption)
+                                                <option value="{{ $statusOption['value'] }}">{{ $statusOption['label'] }}</option>
+                                            @endforeach
                                         </select>
                                     </label>
                                 </div>
@@ -460,7 +459,6 @@
             orders: config.initialOrders || [],
             selectedOrderId: config.selectedOrderId,
             statuses: config.statuses || {},
-            itemStatuses: config.itemStatuses || [],
             menuItems: config.menuItems || [],
             statusImages: config.statusImages || {},
             liveStatuses: ['preparing', 'ready', 'served'],
@@ -488,6 +486,7 @@
             ],
             refreshTimer: null,
             isUpdatingItemStatus: false,
+            itemStatusRevision: 0,
             isUpdatingPayment: false,
             isAddingItem: false,
             isAddItemModalOpen: false,
@@ -869,30 +868,42 @@
                 this.replaceOrder(payload.order);
             },
 
-            async updateOrderItemStatus(orderId, itemId, status) {
+            async updateOrderItemStatus(orderId, itemId, select) {
+                const item = this.orders.find((order) => order.id === orderId)?.items.find((item) => item.id === itemId);
+                const status = select.value;
+                if (!item || this.isUpdatingItemStatus || status === item.status) return;
+
                 this.isUpdatingItemStatus = true;
+                this.itemStatusRevision++;
+                let refreshNeeded = false;
 
-                const response = await fetch(`/orders/${orderId}/items/${itemId}/status`, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': config.csrf
-                    },
-                    body: JSON.stringify({ status })
-                });
+                try {
+                    const response = await fetch(`/orders/${orderId}/items/${itemId}/status`, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': config.csrf
+                        },
+                        body: JSON.stringify({ status })
+                    });
 
-                const payload = await response.json();
-                this.isUpdatingItemStatus = false;
+                    const payload = await response.json();
+                    if (!response.ok || !payload.success) {
+                        throw new Error(payload.message || 'Unable to update item status.');
+                    }
 
-                if (!response.ok || !payload.success) {
-                    alert(payload.message || 'Unable to update item status.');
-                    await this.refreshOrders();
-                    return;
+                    this.replaceOrder(payload.order);
+                } catch (error) {
+                    select.value = item.status;
+                    refreshNeeded = true;
+                    alert(error.message || 'Unable to update item status.');
+                } finally {
+                    this.isUpdatingItemStatus = false;
                 }
 
-                this.replaceOrder(payload.order);
+                if (refreshNeeded) await this.refreshOrders();
             },
 
             async markCashPaid() {
@@ -1008,20 +1019,26 @@
             },
 
             async refreshOrders() {
-                const response = await fetch(`${config.feedUrl}?limit=100&active_only=1`, {
-                    credentials: 'same-origin',
-                    headers: { 'Accept': 'application/json' }
-                });
+                if (this.isUpdatingItemStatus) return;
+                const revision = this.itemStatusRevision;
 
-                if (!response.ok) return;
-                const payload = await response.json();
-                if (payload.success) {
+                try {
+                    const response = await fetch(`${config.feedUrl}?limit=100&active_only=1`, {
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+
+                    if (!response.ok) return;
+                    const payload = await response.json();
+                    if (!payload.success || this.isUpdatingItemStatus || revision !== this.itemStatusRevision) return;
                     const nextOrders = payload.orders || [];
                     this.notifyNewOrders(nextOrders);
                     this.orders = nextOrders;
                     if (this.selectedOrderId && !this.orders.some((order) => order.id === this.selectedOrderId)) {
                         this.selectedOrderId = this.orders[0]?.id || null;
                     }
+                } catch (error) {
+                    // Keep the most recent successful order snapshot on network failures.
                 }
             },
 
