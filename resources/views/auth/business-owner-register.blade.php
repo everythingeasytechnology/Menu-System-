@@ -10,17 +10,22 @@
     <style>
         [x-cloak] { display: none !important; }
         .country-code-select { width: 12rem; flex: 0 0 12rem; }
+        .business-map-frame { position: relative; }
+        .business-map-frame.map-fullscreen { position: fixed; inset: 0; z-index: 1000; margin: 0; border: 0; border-radius: 0; }
         #business-location-map { height: 19rem; z-index: 0; }
         .map-fullscreen #business-location-map { height: 100vh; }
         .leaflet-control-attribution { font-size: 9px !important; opacity: 0.75; }
-        .location-pin { filter: drop-shadow(0 3px 3px rgb(15 23 42 / 0.35)); }
+        .location-pin { cursor: grab; filter: drop-shadow(0 3px 3px rgb(15 23 42 / 0.35)); }
+        .location-pin:active { cursor: grabbing; }
+        .map-location-control { position: absolute; top: 12px; right: 12px; z-index: 600; }
+        .map-fullscreen-control { position: absolute; bottom: 28px; left: 12px; z-index: 600; }
         @media (max-width: 480px) {
             .country-code-select { width: 8.5rem; flex-basis: 8.5rem; }
         }
     </style>
 </head>
 <body class="min-h-full bg-bg text-ink font-sans antialiased">
-<main class="min-h-screen" x-data="registrationWizard()" x-init="init()" @keydown.escape.window="if(mapFullscreen) toggleMapFullscreen()">
+<main class="min-h-screen" x-data="registrationWizard()" @keydown.escape.window="if(mapFullscreen) toggleMapFullscreen()">
     <section class="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-8 sm:px-8">
         <div class="pointer-events-none absolute inset-0 opacity-[0.35]" style="background-image: radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0); background-size: 22px 22px;"></div>
         <div class="relative w-full max-w-xl">
@@ -64,7 +69,7 @@
                     <section x-show="step === 2" x-cloak>
                         <p class="text-xs font-black uppercase tracking-wider text-orange">Business location</p>
                         <h2 class="mt-2 text-2xl font-black">Choose location</h2>
-                        <p class="mt-2 text-sm text-muted">Move the map under the pointer to select your exact business location.</p>
+                        <p class="mt-2 text-sm text-muted">Use your current location, drag the pin or tap the map to select your exact business location.</p>
                         <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-bold text-blue-800">Used to verify customers scanning your business QR code.</div>
 
                         <div class="relative mt-4" @keydown.enter.prevent="searchPlace()">
@@ -81,15 +86,13 @@
                             <p x-show="searchError" x-cloak class="mt-1 text-xs font-semibold text-danger" x-text="searchError"></p>
                         </div>
 
-                        <div class="mt-3 overflow-hidden rounded-2xl border border-border bg-card-tint" :class="mapFullscreen ? 'map-fullscreen fixed inset-0 z-[1000] mt-0 rounded-none border-0' : 'relative'">
+                        <div class="business-map-frame mt-3 overflow-hidden rounded-2xl border border-border bg-card-tint" :class="{'map-fullscreen': mapFullscreen}">
                             <div id="business-location-map"></div>
-                            <div class="pointer-events-none absolute left-1/2 top-1/2 z-[500] -translate-x-1/2 -translate-y-full">
-                                <svg class="location-pin h-12 w-12 text-orange" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" /></svg>
-                            </div>
-                            <button type="button" @click="requestLocation" :disabled="locating" class="absolute right-3 top-3 z-[600] inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-white text-ink shadow-md disabled:opacity-50" aria-label="Use current location">
+                            <button type="button" @click="requestLocation" :disabled="locating" class="map-location-control inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-black text-ink shadow-md disabled:opacity-50" aria-label="Use current location">
                                 <svg class="h-5 w-5" :class="locating ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round"/></svg>
+                                <span x-text="locating ? 'Locating...' : 'Current location'"></span>
                             </button>
-                            <button type="button" @click="toggleMapFullscreen()" class="absolute bottom-7 left-3 z-[600] inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-black text-ink shadow-md">
+                            <button type="button" @click="toggleMapFullscreen()" class="map-fullscreen-control inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-black text-ink shadow-md">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 <span x-text="mapFullscreen ? 'Exit full screen' : 'Full screen'"></span>
                             </button>
@@ -166,27 +169,57 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 function registrationWizard() {
+    let map = null;
+    let marker = null;
+    let locationRequestId = 0;
+
     return {
         step: {{ $initialStep }}, industry: @js(old('business_type', '')), businessName: @js(old('business_name', '')), latitude: @js(old('latitude', '')), longitude: @js(old('longitude', '')), countryCode: @js(old('country_code', '+91')), phone: @js(old('phone', '')), email: @js(old('email', '')),
         password: '', confirmation: '', otp: '', showPassword: false, sendingOtp: false, submitting: false, timer: 0, message: '', messageType: 'success', timerId: null,
-        locating: false, locationError: false, locationMessage: 'Finding your current location...', map: null, mapFullscreen: false,
+        locating: false, locationError: false, locationMessage: 'Finding your current location...', mapFullscreen: false,
         placeQuery: '', searching: false, searchResults: [], searchError: '', lastSearchAt: 0,
         industries: @js($businessTypes->map(fn ($type) => ['id' => $type->slug, 'name' => $type->name, 'icon' => $type->icon])->values()),
         get hasLocation() { return this.latitude !== '' && this.longitude !== ''; },
-        get valid() { if(this.step===1)return !!this.industry; if(this.step===2)return this.hasLocation; if(this.step===3)return this.businessName.length>=3; if(this.step===4)return /^\d{6,15}$/.test(this.phone); if(this.step===5)return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email); if(this.step===6)return this.password.length>=8&&this.password===this.confirmation; return false; },
-        init(){ if(this.step===2)this.$nextTick(()=>{ this.initializeMap(); if(!this.hasLocation)this.requestLocation(); }); },
+        get valid() { if(this.step===1)return !!this.industry; if(this.step===2)return this.hasLocation&&!this.locating; if(this.step===3)return this.businessName.length>=3; if(this.step===4)return /^\d{6,15}$/.test(this.phone); if(this.step===5)return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email); if(this.step===6)return this.password.length>=8&&this.password===this.confirmation; return false; },
+        init(){ if(this.step===2)this.$nextTick(()=>this.openLocationStep()); },
+        openLocationStep(){
+            this.initializeMap();
+            if(!this.hasLocation && !this.locating)this.requestLocation();
+        },
         initializeMap(){
-            if(this.map){ this.map.invalidateSize(); return; }
+            if(map){ map.invalidateSize({pan:false}); return; }
             const startLat=this.hasLocation?Number(this.latitude):28.6139;
             const startLng=this.hasLocation?Number(this.longitude):77.2090;
-            this.map=L.map('business-location-map',{zoomControl:true}).setView([startLat,startLng],17);
-            this.map.attributionControl.setPrefix(false);
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(this.map);
-            this.map.on('moveend',()=>this.captureMapCenter());
-            setTimeout(()=>this.map.invalidateSize(),100);
+            map=L.map('business-location-map',{zoomControl:true}).setView([startLat,startLng],this.hasLocation?18:5);
+            map.attributionControl.setPrefix(false);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'}).addTo(map);
+            map.on('click',event=>this.selectLocation(event.latlng,'Location selected. Drag the pin to fine-tune it.'));
+            if(this.hasLocation)this.selectLocation(L.latLng(startLat,startLng),'Drag the pin or tap the map to adjust the location.');
+            setTimeout(()=>map.invalidateSize({pan:false}),100);
         },
-        captureMapCenter(){ const center=this.map.getCenter(); this.latitude=center.lat.toFixed(7); this.longitude=center.lng.toFixed(7); this.locationError=false; this.locationMessage='Move the map to fine-tune the selected location.'; },
-        toggleMapFullscreen(){ this.mapFullscreen=!this.mapFullscreen; document.body.classList.toggle('overflow-hidden',this.mapFullscreen); this.$nextTick(()=>setTimeout(()=>this.map?.invalidateSize(),100)); },
+        selectLocation(point,message,recenter=false){
+            locationRequestId++;
+            this.locating=false;
+            const position=L.latLng(point);
+            this.latitude=position.lat.toFixed(7);
+            this.longitude=position.lng.toFixed(7);
+            if(!marker){
+                const icon=L.divIcon({
+                    className:'location-pin',
+                    html:'<svg width="48" height="48" viewBox="0 0 24 24" fill="#FF7A00" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z"/></svg>',
+                    iconSize:[48,48],iconAnchor:[24,44]
+                });
+                marker=L.marker(position,{icon,draggable:true,autoPan:true,title:'Drag to adjust business location'}).addTo(map);
+                marker.on('dragstart',()=>{ locationRequestId++; this.locating=false; });
+                marker.on('dragend',()=>this.selectLocation(marker.getLatLng(),'Location updated.'));
+            } else {
+                marker.setLatLng(position);
+            }
+            if(recenter)map.setView(position,18);
+            this.locationError=false;
+            this.locationMessage=message;
+        },
+        toggleMapFullscreen(){ this.mapFullscreen=!this.mapFullscreen; document.body.classList.toggle('overflow-hidden',this.mapFullscreen); this.$nextTick(()=>setTimeout(()=>map?.invalidateSize({pan:false}),100)); },
         async searchPlace(){
             if(this.placeQuery.length<3||this.searching)return;
             this.searching=true; this.searchError=''; this.searchResults=[];
@@ -204,20 +237,29 @@ function registrationWizard() {
         },
         selectSearchResult(result){
             this.initializeMap(); this.searchResults=[]; this.placeQuery=result.display_name;
-            this.latitude=Number(result.lat).toFixed(7); this.longitude=Number(result.lon).toFixed(7);
-            this.map.setView([Number(this.latitude),Number(this.longitude)],18);
-            this.locationError=false; this.locationMessage='Search location selected. Move the map to fine-tune it.';
+            this.selectLocation(L.latLng(Number(result.lat),Number(result.lon)),'Search location selected. Drag the pin to fine-tune it.',true);
         },
-        back(){ this.message=''; if(this.step>1)this.step--; if(this.step===2)this.$nextTick(()=>this.map?.invalidateSize()); },
-        async next(){ this.message=''; if(!this.valid)return; if(this.step===6){ await this.sendOtp(true); } else { this.step++; if(this.step===2)this.$nextTick(()=>{ this.initializeMap(); if(!this.hasLocation)this.requestLocation(); }); window.scrollTo({top:0,behavior:'smooth'}); } },
+        back(){ this.message=''; if(this.step===2){ locationRequestId++; this.locating=false; } if(this.step>1)this.step--; if(this.step===2)this.$nextTick(()=>this.openLocationStep()); },
+        async next(){ this.message=''; if(!this.valid)return; if(this.step===6){ await this.sendOtp(true); } else { this.step++; if(this.step===2)this.$nextTick(()=>this.openLocationStep()); window.scrollTo({top:0,behavior:'smooth'}); } },
         requestLocation(){
+            if(this.locating)return;
             this.locationError=false;
-            if(!navigator.geolocation){ this.locationError=true; this.locationMessage='Location is not supported by this browser.'; return; }
+            if(!navigator.geolocation){ this.locationError=true; this.locationMessage='Location is not supported by this browser. Search or tap the map.'; return; }
+            const requestId=++locationRequestId;
             this.locating=true; this.locationMessage='Getting your current location...';
             navigator.geolocation.getCurrentPosition(
-                position => { this.initializeMap(); this.latitude=position.coords.latitude.toFixed(7); this.longitude=position.coords.longitude.toFixed(7); this.map.setView([Number(this.latitude),Number(this.longitude)],18); this.locationMessage='Current location found. Move the map to adjust the pin.'; this.locating=false; },
-                error => { this.locationError=true; this.locationMessage=error.code===1?'Please allow location access, or move the map manually.':'Unable to get your location. Move the map to select it manually.'; this.locating=false; },
-                {enableHighAccuracy:true,timeout:15000,maximumAge:60000}
+                position => {
+                    if(requestId!==locationRequestId)return;
+                    this.initializeMap();
+                    this.selectLocation(L.latLng(position.coords.latitude,position.coords.longitude),'Current location found. Drag the pin to adjust it.',true);
+                },
+                error => {
+                    if(requestId!==locationRequestId)return;
+                    this.locationError=true;
+                    this.locationMessage=error.code===1?'Allow location access in your browser, or search or tap the map.':'Unable to get your current location. Try again or select it on the map.';
+                    this.locating=false;
+                },
+                {enableHighAccuracy:true,timeout:20000,maximumAge:0}
             );
         },
         startTimer(seconds){ this.timer=seconds; clearInterval(this.timerId); this.timerId=setInterval(()=>{ if(this.timer>0)this.timer--; else clearInterval(this.timerId); },1000); },
