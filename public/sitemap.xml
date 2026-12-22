@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <url>
-        <loc>https://smartmenu.everythingeasy.in/</loc>
-        <changefreq>weekly</changefreq>
-        <priority>1.0</priority>
-    </url>
+    <url><loc>https://smartmenu.everythingeasy.in/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/qr-table-ordering/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/restaurant-management-software/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/kitchen-display-system/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/restaurant-billing-software/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/digital-menu-for-cafes/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/digital-menu-for-hotels/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/how-it-works/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/blog/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/blog/how-to-create-qr-code-menu/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/blog/restaurant-menu-update-guide/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/tools/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/tools/food-cost-calculator/</loc></url>
+    <url><loc>https://smartmenu.everythingeasy.in/tools/menu-price-calculator/</loc></url>
 </urlset>

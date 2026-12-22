@@ -1,0 +1,105 @@
+.marketing-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--cream);
+    border-bottom: 2px solid #000;
+    font: 16px/1.6 "DM Sans", "Avenir Next", Avenir, system-ui, sans-serif;
+}
+.marketing-header nav {
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+.marketing-header .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 20px;
+    font-weight: 900;
+    text-decoration: none;
+}
+.marketing-header .brand img {
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+    padding: 4px;
+    border: 2px solid #000;
+    border-radius: 13px;
+    background: #fff;
+    transform: rotate(-3deg);
+    object-fit: contain;
+}
+.marketing-header .brand b { color: var(--orange); }
+.marketing-header .nav-links,
+.marketing-header .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 19px;
+    font-weight: 700;
+}
+.marketing-header .nav-links a { text-decoration: none; }
+.marketing-header .nav-mobile-cta { display: none; }
+.marketing-header .nav-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.marketing-header .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 10px 22px;
+    border: 2px solid #000;
+    border-radius: 999px;
+    background: var(--ink);
+    color: white;
+    font: inherit;
+    font-weight: 800;
+    text-decoration: none;
+    transform: none;
+    white-space: nowrap;
+}
+.marketing-header .pill:hover { background: #333; transform: none; }
+.marketing-header .menu-toggle {
+    display: none;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    border: 2px solid #000;
+    border-radius: 50%;
+    background: white;
+    font: inherit;
+    font-size: 22px;
+    cursor: pointer;
+}
+.marketing-header a:focus-visible,
+.marketing-header button:focus-visible {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+    .marketing-header .nav-links,
+    .marketing-header .nav-actions { display: none; }
+    .marketing-header .menu-toggle { display: block; }
+    .marketing-header .nav-mobile-cta { display: block; }
+    .marketing-header .nav-links.open {
+        position: absolute;
+        top: 82px;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 20px;
+        background: var(--cream);
+        border-bottom: 3px solid #000;
+    }
+}
+@media (max-width: 560px) {
+    .marketing-header nav { min-height: 72px; }
+    .marketing-header .nav-links.open { top: 72px; }
+    .marketing-header .brand { font-size: 16px; }
+}
