@@ -8,6 +8,22 @@ use Illuminate\Http\JsonResponse;
 
 class PublicServicePointController extends ApiController
 {
+    public function currencySymbol(string $code): JsonResponse
+    {
+        $servicePoint = ServicePoint::query()
+            ->with('business:id,currency,currency_symbol')
+            ->where('code', $code)
+            ->first();
+
+        if (! $servicePoint || ! $servicePoint->business) {
+            return $this->error('Service point not found.', 404);
+        }
+
+        return $this->success([
+            'currency_symbol' => $servicePoint->business->currencySymbol(),
+        ], 'Business currency symbol');
+    }
+
     public function activeOrders(string $code): JsonResponse
     {
         $servicePoint = ServicePoint::query()

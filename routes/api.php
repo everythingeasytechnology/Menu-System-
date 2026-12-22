@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function () {
     Route::get('businesses/{business}/location', [BusinessLocationController::class, 'show']);
     Route::get('service-points/code/{code}/business-location', [BusinessLocationController::class, 'showByServicePointCode']);
     Route::get('service-points/code/{code}/active-orders', [PublicServicePointController::class, 'activeOrders']);
+    Route::get('service-points/code/{code}/currency-symbol', [PublicServicePointController::class, 'currencySymbol']);
 
     Route::get('public/menu/{qr}', [PublicMenuController::class, 'menu']);
     Route::get('public/menu/{qr}/items/{menuItem}', [PublicMenuController::class, 'item']);
