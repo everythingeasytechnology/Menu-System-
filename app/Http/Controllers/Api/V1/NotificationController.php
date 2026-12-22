@@ -30,6 +30,18 @@ class NotificationController extends ApiController
         return $this->success(['unread_count' => $count], 'Unread notification count');
     }
 
+    public function waiterCalls(Request $request): JsonResponse
+    {
+        $notifications = AppNotification::where('user_id', $request->user()->id)
+            ->where('business_id', $this->businessId($request))
+            ->where('type', 'waiter_call')
+            ->when($request->boolean('unread_only'), fn ($query) => $query->whereNull('read_at'))
+            ->latest('id')
+            ->paginate(min(100, max(1, (int) $request->input('per_page', 25))));
+
+        return $this->success(NotificationResource::collection($notifications), 'Waiter call notifications');
+    }
+
     public function markRead(Request $request, AppNotification $notification): JsonResponse
     {
         if ($notification->user_id !== $request->user()->id) {

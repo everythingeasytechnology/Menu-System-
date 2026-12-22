@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function () {
     Route::get('service-points/code/{code}/business-location', [BusinessLocationController::class, 'showByServicePointCode']);
     Route::get('service-points/code/{code}/active-orders', [PublicServicePointController::class, 'activeOrders']);
     Route::get('service-points/code/{code}/currency-symbol', [PublicServicePointController::class, 'currencySymbol']);
+    Route::post('service-points/code/{code}/call-waiter', [PublicServicePointController::class, 'callWaiter'])->middleware('throttle:30,1');
 
     Route::get('public/menu/{qr}', [PublicMenuController::class, 'menu']);
     Route::get('public/menu/{qr}/items/{menuItem}', [PublicMenuController::class, 'item']);
@@ -133,6 +134,7 @@ Route::prefix('v1')->group(function () {
         Route::post('device-tokens', [NotificationController::class, 'storeDeviceToken']);
         Route::delete('device-tokens/{deviceToken?}', [NotificationController::class, 'deleteDeviceToken']);
         Route::get('notifications', [NotificationController::class, 'index']);
+        Route::get('notifications/waiter-calls', [NotificationController::class, 'waiterCalls']);
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead']);
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
