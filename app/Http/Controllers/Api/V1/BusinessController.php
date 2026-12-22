@@ -30,6 +30,19 @@ class BusinessController extends ApiController
         return $this->success(new BusinessResource($business), 'Business profile');
     }
 
+    public function currencySymbol(Request $request): JsonResponse
+    {
+        $business = $this->business($request);
+
+        if (! $business) {
+            return $this->error('Business profile not found', 404);
+        }
+
+        return $this->success([
+            'currency_symbol' => $business->currencySymbol(),
+        ], 'Business currency symbol');
+    }
+
     public function update(UpdateBusinessRequest $request): JsonResponse
     {
         $business = $this->business($request);

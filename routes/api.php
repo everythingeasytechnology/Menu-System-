@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
         Route::put('auth/profile', [AuthController::class, 'updateProfile']);
 
         Route::get('business', [BusinessController::class, 'show']);
+        Route::get('business/currency-symbol', [BusinessController::class, 'currencySymbol']);
         Route::put('business', [BusinessController::class, 'update']);
         Route::match(['put', 'patch'], 'business/location', [BusinessLocationController::class, 'update']);
         Route::get('business/settings', [BusinessController::class, 'settings']);
