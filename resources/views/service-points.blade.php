@@ -173,6 +173,9 @@
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                         <span class="text-[8px] font-bold text-muted bg-card-tint border border-border px-1.5 py-0.5 rounded-md" x-text="`${t.seats} Pax`"></span>
+                        <button type="button" @click.stop="openEditModal(t)" class="p-1 rounded text-muted hover:text-orange cursor-pointer" title="Edit name" aria-label="Edit name">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m16 4 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg>
+                        </button>
                         <!-- Delete Button -->
                         <button 
                             @click.stop="deletePoint(t)"
@@ -243,6 +246,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-ink" x-text="`${selectedTable.name} (${selectedTable.code})`"></h3>
                         <span class="text-xs text-muted" x-text="`Category: ${selectedTable.category}`"></span>
+                        <button type="button" @click="openEditModal(selectedTable)" class="mt-2 block text-xs font-bold text-orange hover:underline">Edit Name</button>
                     </div>
                     <button 
                         @click="drawerOpen = false" 
@@ -444,6 +448,21 @@
         </template>
     </div>
 
+    <div x-show="editModalOpen" style="display:none" class="fixed inset-0 z-[60] flex items-center justify-center bg-navy-deep/70 p-4" @click.self="closeEditModal()" @keydown.escape.window="closeEditModal()">
+        <form @submit.prevent="savePointName()" class="w-full max-w-sm rounded-card border border-border bg-card p-6 shadow-2xl space-y-4" role="dialog" aria-modal="true" aria-labelledby="edit-point-title">
+            <h3 id="edit-point-title" class="text-sm font-black text-ink">Edit Service Point Name</h3>
+            <label class="block space-y-1.5">
+                <span class="block text-xs font-bold text-muted">Display Name</span>
+                <input x-ref="editPointName" x-model="editName" type="text" required maxlength="255" class="w-full rounded-xl border border-border bg-card-tint px-3 py-2.5 text-xs text-ink outline-none focus:border-orange">
+            </label>
+            <p x-show="editError" x-text="editError" class="text-xs font-bold text-danger" role="alert"></p>
+            <div class="flex gap-2">
+                <button type="submit" :disabled="savingName" class="flex-1 rounded-xl bg-orange py-2.5 text-xs font-bold text-white disabled:opacity-60" x-text="savingName ? 'Saving...' : 'Save Name'"></button>
+                <button type="button" :disabled="savingName" @click="closeEditModal()" class="rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-ink">Cancel</button>
+            </div>
+        </form>
+    </div>
+
     <!-- Create Service Point Modal Wizard Overlay -->
     <div 
         x-show="createModalOpen" 
@@ -558,6 +577,11 @@ function servicePointManager(config) {
         drawerOpen: false,
         selectedTableId: null,
         createModalOpen: false,
+        editModalOpen: false,
+        editPointId: null,
+        editName: '',
+        editError: '',
+        savingName: false,
         scannerModalOpen: false,
         statusFilter: 'all',
         copyMessage: '',
@@ -594,6 +618,46 @@ function servicePointManager(config) {
         openCreateModal() {
             this.categoryInput = '';
             this.createModalOpen = true;
+        },
+
+        openEditModal(point) {
+            this.editPointId = point.id;
+            this.editName = point.name;
+            this.editError = '';
+            this.editModalOpen = true;
+            this.$nextTick(() => this.$refs.editPointName.focus());
+        },
+
+        closeEditModal() {
+            if (!this.savingName) this.editModalOpen = false;
+        },
+
+        async savePointName() {
+            if (this.savingName) return;
+            this.editError = '';
+            this.savingName = true;
+            try {
+                const response = await fetch(`/service-points/${this.editPointId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': config.csrf
+                    },
+                    body: JSON.stringify({ name: this.editName.trim() })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    this.editError = data.errors?.name?.[0] || data.message || 'Could not save name.';
+                    return;
+                }
+                this.replacePoint(data.point);
+                this.editModalOpen = false;
+            } catch (error) {
+                this.editError = 'Could not save name. Please try again.';
+            } finally {
+                this.savingName = false;
+            }
         },
 
         openScannerModal() {

@@ -94,6 +94,16 @@ class ServicePointController extends Controller
         $point = $this->pointForBusiness((int) $id, $business);
         $this->ensurePointReady($point, $business);
 
+        if ($request->has('name')) {
+            $validated = $request->validate(['name' => 'required|string|max:255']);
+            $point->update(['name' => $validated['name']]);
+
+            return response()->json([
+                'success' => true,
+                'point' => $this->pointPayload($point->fresh(), $business),
+            ]);
+        }
+
         $requestedStatus = $request->input('status', $point->status);
         if ($request->has('status') && $requestedStatus === 'available' && $this->activeOrdersForPoint($point, $business)->exists()) {
             return response()->json([
