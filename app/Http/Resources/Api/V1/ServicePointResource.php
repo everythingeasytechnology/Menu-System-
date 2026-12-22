@@ -16,7 +16,7 @@ class ServicePointResource extends JsonResource
             ? $activeOrders->count()
             : ($this->active_orders_count ?? null);
         $hasActiveOrders = $activeOrderCount !== null && $activeOrderCount > 0;
-        $status = $hasActiveOrders ? 'occupied' : $this->status;
+        $status = ! $this->is_active ? 'maintenance' : ($hasActiveOrders ? 'occupied' : $this->status);
         $isAvailable = $status === 'available';
 
         return [

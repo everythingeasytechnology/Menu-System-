@@ -27,6 +27,7 @@ class ServicePointController extends ApiController
         $query = ServicePoint::with(['activeOrders' => fn ($query) => $query->with('items')->latest()])
             ->withCount('activeOrders')
             ->where('business_id', $this->businessId($request))
+            ->where('is_active', $request->boolean('is_active', true))
             ->when($request->filled('point_type'), fn ($query) => $query->where('point_type', $request->input('point_type')))
             ->when($request->filled('category'), fn ($query) => $query->where('category', $request->input('category')));
 
@@ -175,7 +176,7 @@ class ServicePointController extends ApiController
         $status = str_replace('_', '-', $status);
 
         if ($status === 'occupied') {
-            $query->where(function ($query) {
+            $query->where('is_active', true)->where(function ($query) {
                 $query->where('status', 'occupied')
                     ->orWhereHas('activeOrders');
             });
@@ -184,7 +185,7 @@ class ServicePointController extends ApiController
         }
 
         if ($status === 'available') {
-            $query->where('status', 'available')
+            $query->where('is_active', true)->where('status', 'available')
                 ->whereDoesntHave('activeOrders');
 
             return;
